@@ -96,8 +96,8 @@ void render_inspector_panel(
     auto* doc = controller.active_document();
     const auto& pal = theme_palette();
 
-    // Inspector navigation wraps onto additional rows when the panel is narrow.
-    // Use ordinary buttons instead of TabBar so ImGui does not create scroll arrows.
+    // Use a two-column table for inspector navigation. This guarantees that
+    // every tab button stays inside the panel and wraps to a second row.
     static int active_inspector_tab = 0;
     const char* inspector_tab_keys[] = {
         "inspector.tab.properties",
@@ -105,33 +105,27 @@ void render_inspector_panel(
         "inspector.tab.validation",
         "inspector.tab.backups"
     };
-    for (int i = 0; i < 4; ++i) {
-        const std::string label = app::tr(inspector_tab_keys[i]);
-        const float tab_width = ImGui::CalcTextSize(label.c_str()).x +
-            ImGui::GetStyle().FramePadding.x * 2.0f;
-        if (i > 0) {
-            const float next_right = ImGui::GetCursorPosX() +
-                ImGui::GetStyle().ItemSpacing.x + tab_width;
-            if (next_right > ImGui::GetWindowContentRegionMax().x) {
-                ImGui::NewLine();
-            } else {
-                ImGui::SameLine();
+    if (ImGui::BeginTable("##InspectorNavigation", 2,
+            ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoSavedSettings)) {
+        for (int i = 0; i < 4; ++i) {
+            ImGui::TableNextColumn();
+            const std::string label = app::tr(inspector_tab_keys[i]);
+            const bool is_active = (i == active_inspector_tab);
+            if (is_active) {
+                ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
+            }
+            ImGui::PushID(i);
+            if (ImGui::Button(label.c_str(), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f))) {
+                active_inspector_tab = i;
+            }
+            ImGui::PopID();
+            if (is_active) {
+                ImGui::PopStyleColor(3);
             }
         }
-
-        // Capture the active state before the click changes active_inspector_tab.
-        const bool is_active = (i == active_inspector_tab);
-        if (is_active) {
-            ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
-            ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
-        }
-        ImGui::PushID(i);
-        if (ImGui::Button(label.c_str(), ImVec2(tab_width, 0.0f))) {
-            active_inspector_tab = i;
-        }
-        ImGui::PopID();
-        if (is_active) ImGui::PopStyleColor(3);
+        ImGui::EndTable();
     }
     ImGui::Separator();
 
