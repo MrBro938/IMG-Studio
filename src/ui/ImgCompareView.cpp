@@ -110,7 +110,7 @@ void ImgCompareView::render(
         const bool can_run = !busy && !archive_a_.empty() && !archive_b_.empty();
         if (!can_run) ImGui::BeginDisabled();
         ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
-        if (ImGui::Button((std::string(icons::kCheckDouble) + " " + app::tr("compare.run") + "###CmpRun").c_str(), ImVec2(190.0f, 0.0f))) {
+        if (ImGui::Button((std::string(icons::kCheckDouble) + " " + app::tr("compare.run") + "###CmpRun").c_str())) {
             service_.start_compare(archive_a_, archive_b_);
         }
         ImGui::PopStyleColor();
