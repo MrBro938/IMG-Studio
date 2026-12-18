@@ -30,6 +30,11 @@ struct AppSettings {
     std::vector<std::filesystem::path> recent_files;
     std::size_t max_recent_files = 15U;
     std::string language = "auto";
+    int window_x = 100;
+    int window_y = 100;
+    int window_width = 1400;
+    int window_height = 860;
+    bool window_maximized = false;
 
     void add_recent_file(const std::filesystem::path& path);
 };
