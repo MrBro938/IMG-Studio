@@ -260,7 +260,13 @@ void TxdStudioView::render(
 
         ImGui::SetCursorPosY(toolbar_style.WindowPadding.y + toolbar_row_height);
         const char* fmt_items[] = {"PNG", "TGA", "BMP"};
-        ImGui::SetNextItemWidth(75.0f);
+        float export_format_width = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f;
+        for (const char* item : fmt_items) {
+            export_format_width = std::max(export_format_width,
+                ImGui::CalcTextSize(item).x + ImGui::GetFrameHeight() +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
+        ImGui::SetNextItemWidth(export_format_width);
         ImGui::Combo("##ExpFmt", &export_fmt_idx_, fmt_items, 3);
         ImGui::SameLine();
 
