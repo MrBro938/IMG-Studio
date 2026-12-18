@@ -18,15 +18,6 @@
 namespace imgstudio::ui {
 
 namespace {
-void write_navigation_debug_log(const char* message) {
-    try {
-        std::ofstream log(std::filesystem::current_path() / "img_studio_navigation.log", std::ios::app);
-        if (log) log << message << '\n';
-    } catch (...) {
-    }
-}
-
-
 std::string format_size_human(std::uint64_t bytes) {
     char buf[64];
     if (bytes < 1024ULL) {
@@ -449,23 +440,9 @@ void render_explorer_table(
             const bool row_hovered = ImGui::IsItemHovered();
             const bool row_double_clicked = ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
             if (row_double_clicked) {
-                char debug_line[256];
-                std::snprintf(debug_line, sizeof(debug_line),
-                    "[Explorer] double-click row id=%llu category=%d hovered=%d busy=%d",
-                    static_cast<unsigned long long>(entry.id),
-                    static_cast<int>(entry.category), row_hovered ? 1 : 0,
-                    controller.is_busy() ? 1 : 0);
-                write_navigation_debug_log(debug_line);
             }
             if (row_hovered && row_double_clicked) {
                 open_entry_preview();
-                char debug_line[256];
-                std::snprintf(debug_line, sizeof(debug_line),
-                    "[Explorer] preview requested row id=%llu workspace=%d dff_pending=%d txd_pending=%d",
-                    static_cast<unsigned long long>(entry.id), static_cast<int>(state.active_workspace),
-                    state.pending_preview_dff_entry_id.has_value() ? 1 : 0,
-                    state.pending_preview_txd_entry_id.has_value() ? 1 : 0);
-                write_navigation_debug_log(debug_line);
             }
 
             if (ImGui::BeginPopupContextItem("EntryContextMenu")) {
@@ -517,7 +494,7 @@ void render_explorer_table(
             // Keep preview activation attached to the filename itself, not only
             // the row-wide selection hit target.
             if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                write_navigation_debug_log("[Explorer] filename item double-click detected");
+
                 open_entry_preview();
             }
 
