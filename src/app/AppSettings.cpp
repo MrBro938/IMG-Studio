@@ -100,6 +100,11 @@ AppSettings AppSettingsStore::load_or_default(const std::filesystem::path& setti
                 }
             }
         }
+        if (j.contains("window_x") && j["window_x"].is_number_integer()) s.window_x = j["window_x"].get<int>();
+        if (j.contains("window_y") && j["window_y"].is_number_integer()) s.window_y = j["window_y"].get<int>();
+        if (j.contains("window_width") && j["window_width"].is_number_integer()) s.window_width = std::clamp(j["window_width"].get<int>(), 1024, 16384);
+        if (j.contains("window_height") && j["window_height"].is_number_integer()) s.window_height = std::clamp(j["window_height"].get<int>(), 640, 16384);
+        if (j.contains("window_maximized") && j["window_maximized"].is_boolean()) s.window_maximized = j["window_maximized"].get<bool>();
         if (j.contains("language") && j["language"].is_string()) {
             const auto lang = j["language"].get<std::string>();
             if (!lang.empty()) {
@@ -152,6 +157,11 @@ core::Result<void> AppSettingsStore::save(
     j["show_sidebar"] = settings.show_sidebar;
     j["show_inspector"] = settings.show_inspector;
     j["language"] = settings.language;
+    j["window_x"] = settings.window_x;
+    j["window_y"] = settings.window_y;
+    j["window_width"] = settings.window_width;
+    j["window_height"] = settings.window_height;
+    j["window_maximized"] = settings.window_maximized;
 
     nlohmann::json recent = nlohmann::json::array();
     for (const auto& p : settings.recent_files) {
