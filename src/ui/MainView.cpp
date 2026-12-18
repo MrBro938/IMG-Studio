@@ -451,7 +451,7 @@ void render_main_view(
     // 1b. Unified Workspace Navigation Bar
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_header);
     ImGui::BeginChild("##WorkspaceSwitcher", ImVec2(0.0f, 38.0f), true, ImGuiWindowFlags_NoScrollbar);
-    if (ImGui::BeginTabBar("##WorkspaceTabs", ImGuiTabBarFlags_FittingPolicyScroll)) {
+    if (ImGui::BeginTabBar("##WorkspaceTabs", ImGuiTabBarFlags_FittingPolicyResizeDown)) {
         struct WsItem {
             const char* key;
             const char* id;
@@ -502,7 +502,7 @@ void render_main_view(
 
     // 2. Main Toolbar
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##Toolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("##Toolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("toolbar.open") + "###TbOpen").c_str()) && !busy) {
             open_archive_prompt(controller, native_hwnd);
