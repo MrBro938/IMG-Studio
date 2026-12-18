@@ -216,8 +216,11 @@ void TxdStudioView::render(
 
     // Top TXD toolbar
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##TxdToolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##TxdToolbar", ImVec2(0.0f, 72.0f), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
+        ImGui::SetCursorPosY(std::max(0.0f,
+            (ImGui::GetFrameHeight() - ImGui::GetFrameHeight()) * 0.5f));
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("txd.open_btn") + "###TxdOpen").c_str()) && !busy) {
             if (auto p = platform::open_file_dialog(
                     native_hwnd,
@@ -256,9 +259,7 @@ void TxdStudioView::render(
             sort_mode_ = static_cast<SortMode>(sort_idx);
         }
 
-        ImGui::SameLine();
-        ImGui::TextDisabled("|");
-        ImGui::SameLine();
+        ImGui::NewLine();
         const char* fmt_items[] = {"PNG", "TGA", "BMP"};
         ImGui::SetNextItemWidth(75.0f);
         ImGui::Combo("##ExpFmt", &export_fmt_idx_, fmt_items, 3);
