@@ -9,9 +9,19 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <cstdio>
 
 namespace imgstudio::ui {
+void write_navigation_debug_log(const char* message) {
+    try {
+        std::ofstream log(std::filesystem::current_path() / "img_studio_navigation.log", std::ios::app);
+        if (log) log << message << '\\n';
+    } catch (...) {
+    }
+}
+
 
 void DffStudioView::shutdown() {
     renderer_.shutdown();
@@ -51,11 +61,13 @@ void DffStudioView::render_smoke_frame(int width, int height) {
 void DffStudioView::handle_loader_completions(UiState& ui_state) {
     for (auto& comp : loader_.poll_completions()) {
         if (!comp.ok) {
+            write_navigation_debug_log("[DffStudio] loader completion FAILED");
             last_load_error_ = comp.message;
             ui_state.push_toast(comp.message, comp.detail, true);
             continue;
         }
         if (comp.kind == app::AssetLoadCompletion::Kind::DffLoaded && comp.dff_session.has_value()) {
+            write_navigation_debug_log("[DffStudio] loader completion DFF_LOADED");
             session_ = std::move(*comp.dff_session);
             last_load_error_.clear();
             renderer_.upload_session(*session_);
@@ -77,8 +89,18 @@ void DffStudioView::render(
     void* native_hwnd,
     const FontBundle& fonts) {
     if (ui_state.pending_preview_dff_entry_id.has_value()) {
+        const auto entry_id = *ui_state.pending_preview_dff_entry_id;
+        char debug_line[192];
+        std::snprintf(debug_line, sizeof(debug_line),
+            "[DffStudio] consume pending id=%llu doc=%d loader_busy=%d",
+            static_cast<unsigned long long>(entry_id),
+            controller.active_document() ? 1 : 0, loader_.is_busy() ? 1 : 0);
+        write_navigation_debug_log(debug_line);
         if (const auto* doc = controller.active_document()) {
-            loader_.start_load_dff_from_document(*doc, *ui_state.pending_preview_dff_entry_id);
+            loader_.start_load_dff_from_document(*doc, entry_id);
+            write_navigation_debug_log("[DffStudio] start_load_dff_from_document called");
+        } else {
+            write_navigation_debug_log("[DffStudio] pending ignored: no active document");
         }
         ui_state.pending_preview_dff_entry_id.reset();
     }
