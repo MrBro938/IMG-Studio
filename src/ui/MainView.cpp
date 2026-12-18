@@ -449,9 +449,12 @@ void render_main_view(
     }
 
     // 1b. Unified Workspace Navigation Bar
+    // Use regular buttons instead of ImGui TabBar: this makes programmatic
+    // navigation from Archive Explorer deterministic and avoids TabBar's
+    // internal selected-tab state fighting active_workspace.
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_header);
     ImGui::BeginChild("##WorkspaceSwitcher", ImVec2(0.0f, 38.0f), true, ImGuiWindowFlags_NoScrollbar);
-    if (ImGui::BeginTabBar("##WorkspaceTabs", ImGuiTabBarFlags_FittingPolicyResizeDown)) {
+    {
         struct WsItem {
             const char* key;
             const char* id;
@@ -464,23 +467,24 @@ void render_main_view(
             {"workspace.img_compare", "###Ws3", WorkspaceTab::ImgCompare},
             {"workspace.batch", "###Ws4", WorkspaceTab::BatchProcessing},
         };
-        // Apply SetSelected only when another part of the UI changed
-        // active_workspace. This keeps Explorer double-click navigation in
-        // sync without overriding normal mouse tab selection every frame.
-        const bool external_workspace_change =
-            state.active_workspace != state.last_workspace_tab_selection;
-        for (const auto& item : ws_items) {
-            const ImGuiTabItemFlags flags =
-                (external_workspace_change && item.tab == state.active_workspace)
-                    ? ImGuiTabItemFlags_SetSelected
-                    : ImGuiTabItemFlags_None;
-            if (ImGui::BeginTabItem((app::tr(item.key) + item.id).c_str(), nullptr, flags)) {
-                state.active_workspace = item.tab;
-                ImGui::EndTabItem();
+        const float spacing = ImGui::GetStyle().ItemSpacing.x;
+        const float tab_width = std::max(1.0f,
+            (ImGui::GetContentRegionAvail().x - spacing * 4.0f) / 5.0f);
+        for (int i = 0; i < 5; ++i) {
+            if (i > 0) ImGui::SameLine();
+            const auto& item = ws_items[i];
+            const bool active = state.active_workspace == item.tab;
+            if (active) {
+                ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
             }
+            const std::string label = app::tr(item.key) + item.id;
+            if (ImGui::Button(label.c_str(), ImVec2(tab_width, 0.0f))) {
+                state.active_workspace = item.tab;
+            }
+            if (active) ImGui::PopStyleColor(3);
         }
-        state.last_workspace_tab_selection = state.active_workspace;
-        ImGui::EndTabBar();
     }
     ImGui::EndChild();
     ImGui::PopStyleColor();
