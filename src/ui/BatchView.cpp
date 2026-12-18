@@ -47,10 +47,14 @@ void BatchView::render(
             summary.failed > 0U);
     }
 
-    // Configuration strip
+    // Four configuration rows at most: queue, operation, operation options, start.
+    const ImGuiStyle& panel_style = ImGui::GetStyle();
+    const float panel_row_height = ImGui::GetFrameHeightWithSpacing();
+    const float batch_panel_height = panel_style.WindowPadding.y * 2.0f +
+        panel_row_height * 4.0f + panel_style.FrameBorderSize * 2.0f;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##BatchConfig", ImVec2(0.0f, 155.0f), true,
-        ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::BeginChild("##BatchConfig", ImVec2(0.0f, batch_panel_height), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         if (ImGui::Button((std::string(icons::kPlus) + " " + app::tr("batch.add_archives") + "###BatchAdd").c_str()) && !running) {
             auto files = platform::open_files_dialog(
