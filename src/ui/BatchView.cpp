@@ -140,7 +140,10 @@ void BatchView::render(
 
         if (!can_start) ImGui::BeginDisabled();
         ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
-        if (ImGui::Button((app::tr("batch.start") + "###BatchStart").c_str())) {
+        const std::string start_label = app::tr("batch.start") + "###BatchStart";
+        const float start_button_width = ImGui::CalcTextSize(app::tr_c("batch.start")).x +
+            ImGui::GetStyle().FramePadding.x * 2.0f;
+        if (ImGui::Button(start_label.c_str(), ImVec2(start_button_width, 0.0f))) {
             app::BatchJobSpec spec;
             spec.operation = op;
             spec.archive_paths = queued_archives_;
