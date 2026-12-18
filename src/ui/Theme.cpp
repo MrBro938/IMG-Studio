@@ -153,6 +153,7 @@ FontBundle load_application_fonts(float dpi_scale, float user_scale) {
         builder.AddRanges(io.Fonts->GetGlyphRangesDefault());
         static const ImWchar kLatinExtAndSymbols[] = {
             0x0100, 0x017F, // Latin Extended-A (Polish, Czech, etc.)
+            0x0400, 0x052F, // Cyrillic and Cyrillic Supplement
             0x2013, 0x2026, // En-dash, Em-dash, quotes, bullet, ellipsis
             0
         };
