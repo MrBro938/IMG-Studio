@@ -372,7 +372,7 @@ void render_inspector_panel(
             }
             ImGui::EndChild();
         }
-
+        ImGui::EndTabItem();
     }
 
 }
