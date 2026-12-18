@@ -17,15 +17,6 @@
 #include <vector>
 
 namespace imgstudio::ui {
-static void write_navigation_debug_log(const char* message) {
-    try {
-        std::ofstream log(std::filesystem::current_path() / "img_studio_navigation.log", std::ios::app);
-        if (log) log << message << '\n';
-    } catch (...) {
-    }
-}
-
-
 void TxdStudioView::shutdown() {
     thumb_textures_.clear();
     preview_gpu_tex_.release();
@@ -112,13 +103,13 @@ bool TxdStudioView::open_from_document_sync(const app::ArchiveDocument& doc, std
 void TxdStudioView::handle_loader_completions(UiState& ui_state) {
     for (auto& comp : loader_.poll_completions()) {
         if (!comp.ok) {
-            write_navigation_debug_log("[TxdStudio] loader completion FAILED");
+
             last_error_ = comp.message;
             ui_state.push_toast(comp.message, comp.detail, true);
             continue;
         }
         if (comp.kind == app::AssetLoadCompletion::Kind::TxdLoaded && comp.txd_dict) {
-            write_navigation_debug_log("[TxdStudio] loader completion TXD_LOADED");
+
             last_error_.clear();
             set_dictionary(comp.txd_dict);
             ui_state.push_toast(app::tr("toast.txd_loaded"), comp.txd_dict->source_name);
@@ -194,17 +185,11 @@ void TxdStudioView::render(
     const FontBundle& fonts) {
     if (ui_state.pending_preview_txd_entry_id.has_value()) {
         const auto entry_id = *ui_state.pending_preview_txd_entry_id;
-        char debug_line[192];
-        std::snprintf(debug_line, sizeof(debug_line),
-            "[TxdStudio] consume pending id=%llu doc=%d loader_busy=%d",
-            static_cast<unsigned long long>(entry_id),
-            controller.active_document() ? 1 : 0, loader_.is_busy() ? 1 : 0);
-        write_navigation_debug_log(debug_line);
         if (const auto* doc = controller.active_document()) {
             loader_.start_load_txd_from_document(*doc, entry_id, false);
-            write_navigation_debug_log("[TxdStudio] start_load_txd_from_document called");
+
         } else {
-            write_navigation_debug_log("[TxdStudio] pending ignored: no active document");
+
         }
         ui_state.pending_preview_txd_entry_id.reset();
     }
