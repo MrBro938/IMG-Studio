@@ -140,7 +140,7 @@ void BatchView::render(
 
         if (!can_start) ImGui::BeginDisabled();
         ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
-        if (ImGui::Button((app::tr("batch.start") + "###BatchStart").c_str(), ImVec2(175.0f, 0.0f))) {
+        if (ImGui::Button((app::tr("batch.start") + "###BatchStart").c_str())) {
             app::BatchJobSpec spec;
             spec.operation = op;
             spec.archive_paths = queued_archives_;
