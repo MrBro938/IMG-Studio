@@ -219,8 +219,6 @@ void TxdStudioView::render(
     ImGui::BeginChild("##TxdToolbar", ImVec2(0.0f, 72.0f), true,
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
-        ImGui::SetCursorPosY(std::max(0.0f,
-            (ImGui::GetFrameHeight() - ImGui::GetFrameHeight()) * 0.5f));
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("txd.open_btn") + "###TxdOpen").c_str()) && !busy) {
             if (auto p = platform::open_file_dialog(
                     native_hwnd,
