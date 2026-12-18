@@ -83,6 +83,8 @@ void ImgCompareView::render(
             }
         }
 
+        // Start archive B on a dedicated row even when no active IMG tab exists.
+        ImGui::NewLine();
         ImGui::TextUnformatted(app::tr_c("compare.archive_b"));
         ImGui::SameLine(95.0f);
         ImGui::SetNextItemWidth(430.0f);
@@ -103,6 +105,8 @@ void ImgCompareView::render(
             }
         }
 
+        // Keep the compare action below the archive B input row.
+        ImGui::NewLine();
         const bool can_run = !busy && !archive_a_.empty() && !archive_b_.empty();
         if (!can_run) ImGui::BeginDisabled();
         ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
