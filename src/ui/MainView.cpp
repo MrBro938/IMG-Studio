@@ -19,15 +19,6 @@
 namespace imgstudio::ui {
 
 namespace {
-void write_navigation_debug_log(const char* message) {
-    try {
-        std::ofstream log(std::filesystem::current_path() / "img_studio_navigation.log", std::ios::app);
-        if (log) log << message << '\n';
-    } catch (...) {
-    }
-}
-
-
 std::string format_bytes_short(std::uint64_t bytes) {
     char buf[64];
     if (bytes < 1024ULL) {
@@ -507,18 +498,6 @@ void render_main_view(
     }
     ImGui::EndChild();
     ImGui::PopStyleColor();
-
-    static WorkspaceTab last_logged_workspace = state.active_workspace;
-    if (state.active_workspace != last_logged_workspace) {
-        char debug_line[160];
-        std::snprintf(debug_line, sizeof(debug_line),
-            "[MainView] workspace changed %d -> %d; dff_pending=%d txd_pending=%d",
-            static_cast<int>(last_logged_workspace), static_cast<int>(state.active_workspace),
-            state.pending_preview_dff_entry_id.has_value() ? 1 : 0,
-            state.pending_preview_txd_entry_id.has_value() ? 1 : 0);
-        write_navigation_debug_log(debug_line);
-        last_logged_workspace = state.active_workspace;
-    }
 
     if (state.active_workspace == WorkspaceTab::DffStudio) {
         modules.dff_studio.render(controller, state, native_hwnd, fonts);
