@@ -464,15 +464,22 @@ void render_main_view(
             {"workspace.img_compare", "###Ws3", WorkspaceTab::ImgCompare},
             {"workspace.batch", "###Ws4", WorkspaceTab::BatchProcessing},
         };
+        // Apply SetSelected only when another part of the UI changed
+        // active_workspace. This keeps Explorer double-click navigation in
+        // sync without overriding normal mouse tab selection every frame.
+        const bool external_workspace_change =
+            state.active_workspace != state.last_workspace_tab_selection;
         for (const auto& item : ws_items) {
-            // Let ImGui handle mouse selection. Forcing SetSelected on the
-            // currently active tab every frame prevents users from selecting
-            // another workspace tab.
-            if (ImGui::BeginTabItem((app::tr(item.key) + item.id).c_str())) {
+            const ImGuiTabItemFlags flags =
+                (external_workspace_change && item.tab == state.active_workspace)
+                    ? ImGuiTabItemFlags_SetSelected
+                    : ImGuiTabItemFlags_None;
+            if (ImGui::BeginTabItem((app::tr(item.key) + item.id).c_str(), nullptr, flags)) {
                 state.active_workspace = item.tab;
                 ImGui::EndTabItem();
             }
         }
+        state.last_workspace_tab_selection = state.active_workspace;
         ImGui::EndTabBar();
     }
     ImGui::EndChild();
