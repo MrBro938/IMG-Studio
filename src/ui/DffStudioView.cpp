@@ -95,9 +95,16 @@ void DffStudioView::render(
     const auto& pal = theme_palette();
     const bool busy = loader_.is_busy();
 
-    // Top control strip
+    // Top control strip. Derive its height from ImGui's actual row metrics
+    // so both rows remain fully visible with the current font and style.
+    const ImGuiStyle& toolbar_style = ImGui::GetStyle();
+    const float toolbar_row_height = ImGui::GetFrameHeightWithSpacing();
+    const float toolbar_height =
+        toolbar_style.WindowPadding.y * 2.0f +
+        toolbar_row_height * 2.0f +
+        toolbar_style.FrameBorderSize * 2.0f;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, 92.0f), true,
+    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, toolbar_height), true,
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("dff.open_btn") + "###DffOpen").c_str()) && !busy) {
@@ -120,7 +127,7 @@ void DffStudioView::render(
         }
         if (!session_.has_value() || busy) ImGui::EndDisabled();
 
-        ImGui::NewLine();
+        ImGui::SetCursorPosY(toolbar_style.WindowPadding.y + toolbar_row_height);
         int mode_idx = static_cast<int>(view_settings_.mode);
         const char* mode_items[] = {
             app::tr_c("dff.mode.textured"),
