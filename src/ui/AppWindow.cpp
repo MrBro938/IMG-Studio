@@ -124,6 +124,10 @@ void write_smoke_report(
 } // namespace
 
 int run_application(const AppLaunchOptions& options) {
+    // Remove the temporary navigation log left by older diagnostic builds.
+    std::error_code log_remove_error;
+    std::filesystem::remove(std::filesystem::current_path() / "img_studio_navigation.log", log_remove_error);
+
     if (!glfwInit()) {
         return 2;
     }
