@@ -108,7 +108,7 @@ void render_modals_and_toasts(
         ImGui::Spacing();
         const bool can_ok = doc != nullptr && fn_val.valid;
         if (!can_ok) ImGui::BeginDisabled();
-        if (ImGui::Button(app::tr_c("modal.rename.apply"), ImVec2(130, 0)) || (enter_pressed && can_ok)) {
+        if (ImGui::Button(app::tr_c("modal.rename.apply")) || (enter_pressed && can_ok)) {
             auto res = doc->stage_rename(state.rename_target_id, state.rename_buffer);
             if (!res.ok()) {
                 state.rename_error = res.error->message;
@@ -188,7 +188,7 @@ void render_modals_and_toasts(
 
             ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
-            if (ImGui::Button(app::tr_c("modal.commit.confirm"), ImVec2(165, 0)) && !controller.is_busy()) {
+            if (ImGui::Button(app::tr_c("modal.commit.confirm")) && !controller.is_busy()) {
                 controller.start_commit_active(state.commit_auto_backup_override);
                 ImGui::CloseCurrentPopup();
             }
@@ -339,7 +339,7 @@ void render_modals_and_toasts(
         ImGui::SliderFloat(app::tr_c("modal.settings.ui_scale"), &s.ui_scale, 0.85f, 1.50f, "%.2fx");
 
         ImGui::Spacing();
-        if (ImGui::Button(app::tr_c("modal.settings.save"), ImVec2(140, 0))) {
+        if (ImGui::Button(app::tr_c("modal.settings.save"))) {
             controller.settings() = s;
             loc.set_language(s.language);
             controller.backup_manager().set_backup_directory(s.backup_directory);
