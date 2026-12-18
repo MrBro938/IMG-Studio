@@ -685,10 +685,15 @@ void render_main_view(
         ImGui::SameLine();
     }
 
-    const float inspector_w = controller.settings().show_inspector
-        ? (std::max(controller.settings().inspector_width, 480.0f) + 8.0f)
+    const float inspector_min_width = 480.0f;
+    const float splitter_width = 6.0f;
+    const float inspector_width = controller.settings().show_inspector
+        ? std::clamp(controller.settings().inspector_width, inspector_min_width, 760.0f)
         : 0.0f;
-    const float center_w = std::max(280.0f, ImGui::GetContentRegionAvail().x - inspector_w);
+    const float inspector_reserved = controller.settings().show_inspector
+        ? (inspector_width + splitter_width + 8.0f)
+        : 0.0f;
+    const float center_w = std::max(280.0f, ImGui::GetContentRegionAvail().x - inspector_reserved);
 
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
     ImGui::BeginChild("##CenterExplorer", ImVec2(center_w, workspace_h), true);
@@ -701,9 +706,33 @@ void render_main_view(
     ImGui::PopStyleColor();
 
     if (controller.settings().show_inspector) {
-        ImGui::SameLine();
+        ImGui::SameLine(0.0f, 0.0f);
+        ImGui::PushStyleColor(ImGuiCol_Button, pal.bg_panel);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
+        ImGui::InvisibleButton("##InspectorSplitter", ImVec2(splitter_width, workspace_h));
+        const bool splitter_active = ImGui::IsItemActive();
+        if (ImGui::IsItemHovered() || splitter_active) {
+            ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+        }
+        static bool inspector_resize_changed = false;
+        if (splitter_active && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+            const float max_width = std::max(inspector_min_width,
+                ImGui::GetWindowContentRegionMax().x - 280.0f);
+            controller.settings().inspector_width = std::clamp(
+                controller.settings().inspector_width - ImGui::GetIO().MouseDelta.x,
+                inspector_min_width, std::min(760.0f, max_width));
+            inspector_resize_changed = true;
+        }
+        if (inspector_resize_changed && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+            controller.save_settings();
+            inspector_resize_changed = false;
+        }
+        ImGui::PopStyleColor(3);
+
+        ImGui::SameLine(0.0f, 0.0f);
         ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-        ImGui::BeginChild("##RightInspector", ImVec2(0.0f, workspace_h), true);
+        ImGui::BeginChild("##RightInspector", ImVec2(inspector_width, workspace_h), true);
         render_inspector_panel(controller, state, native_hwnd, fonts);
         ImGui::EndChild();
         ImGui::PopStyleColor();
