@@ -346,7 +346,8 @@ void TxdStudioView::render(
                 ImGui::PushID(static_cast<int>(idx));
                 ImGui::PushStyleColor(ImGuiCol_ChildBg, sel ? ImVec4(0.18f, 0.27f, 0.42f, 1.0f) : pal.bg_surface);
                 // Leave enough vertical room for wrapped texture names and metadata.
-                ImGui::BeginChild("##ThumbCard", ImVec2(cell_w, 164.0f), true, ImGuiWindowFlags_NoScrollbar);
+                ImGui::BeginChild("##ThumbCard", ImVec2(cell_w, 164.0f), true,
+                    ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
                 {
                     if (idx < thumb_textures_.size() && thumb_textures_[idx].valid()) {
                         ImGui::Image(
