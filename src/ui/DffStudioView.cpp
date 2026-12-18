@@ -90,7 +90,7 @@ void DffStudioView::render(
 
     // Top control strip
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("dff.open_btn") + "###DffOpen").c_str()) && !busy) {
             if (auto p = platform::open_file_dialog(
