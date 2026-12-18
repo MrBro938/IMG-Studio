@@ -260,10 +260,9 @@ void render_empty_state(app::ArchiveController& controller, void* native_hwnd, c
     }
 
     ImGui::Spacing();
-    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-    ImGui::TextDisabled("%s", app::tr_c("empty.shortcuts"));
-    ImGui::PopTextWrapPos();
-    // Wrap the shortcut hint to the card width instead of letting it run past the edge.
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", app::tr_c("empty.shortcuts"));
+    ImGui::PopStyleColor();
     ImGui::EndChild();
     ImGui::PopStyleColor();
 }
