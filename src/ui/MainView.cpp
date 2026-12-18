@@ -479,6 +479,12 @@ void render_main_view(
             {"workspace.img_compare", "###Ws3", WorkspaceTab::ImgCompare},
             {"workspace.batch", "###Ws4", WorkspaceTab::BatchProcessing},
         };
+        float tab_width = 0.0f;
+        for (const auto& item : ws_items) {
+            const std::string label = app::tr(item.key);
+            tab_width = std::max(tab_width,
+                ImGui::CalcTextSize(label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
         for (int i = 0; i < 5; ++i) {
             if (i > 0) ImGui::SameLine();
             const auto& item = ws_items[i];
@@ -489,7 +495,7 @@ void render_main_view(
                 ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
             }
             const std::string label = app::tr(item.key) + item.id;
-            if (ImGui::Button(label.c_str())) {
+            if (ImGui::Button(label.c_str(), ImVec2(tab_width, 0.0f))) {
                 state.active_workspace = item.tab;
             }
             if (active) ImGui::PopStyleColor(3);
@@ -537,7 +543,8 @@ void render_main_view(
 
     // 2. Main Toolbar
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##Toolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##Toolbar", ImVec2(0.0f, 44.0f), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("toolbar.open") + "###TbOpen").c_str()) && !busy) {
             open_archive_prompt(controller, native_hwnd);
