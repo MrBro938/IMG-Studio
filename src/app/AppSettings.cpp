@@ -81,7 +81,7 @@ AppSettings AppSettingsStore::load_or_default(const std::filesystem::path& setti
             s.sidebar_width = std::clamp(j["sidebar_width"].get<float>(), 200.0f, 450.0f);
         }
         if (j.contains("inspector_width") && j["inspector_width"].is_number()) {
-            s.inspector_width = std::clamp(j["inspector_width"].get<float>(), 480.0f, 760.0f);
+            s.inspector_width = std::clamp(j["inspector_width"].get<float>(), 320.0f, 760.0f);
         }
         if (j.contains("show_sidebar") && j["show_sidebar"].is_boolean()) {
             s.show_sidebar = j["show_sidebar"].get<bool>();
