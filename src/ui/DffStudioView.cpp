@@ -135,7 +135,13 @@ void DffStudioView::render(
             app::tr_c("dff.mode.wireframe"),
             app::tr_c("dff.mode.materials")
         };
-        ImGui::SetNextItemWidth(120.0f);
+        float render_mode_width = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f;
+        for (const char* item : mode_items) {
+            render_mode_width = std::max(render_mode_width,
+                ImGui::CalcTextSize(item).x + ImGui::GetFrameHeight() +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
+        ImGui::SetNextItemWidth(render_mode_width);
         if (ImGui::Combo("##RenderMode", &mode_idx, mode_items, 4)) {
             view_settings_.mode = static_cast<render::DffRenderMode>(mode_idx);
         }
