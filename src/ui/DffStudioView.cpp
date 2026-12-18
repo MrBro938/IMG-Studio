@@ -14,10 +14,10 @@
 #include <cstdio>
 
 namespace imgstudio::ui {
-void write_navigation_debug_log(const char* message) {
+static void write_navigation_debug_log(const char* message) {
     try {
         std::ofstream log(std::filesystem::current_path() / "img_studio_navigation.log", std::ios::app);
-        if (log) log << message << '\\n';
+        if (log) log << message << '\n';
     } catch (...) {
     }
 }
