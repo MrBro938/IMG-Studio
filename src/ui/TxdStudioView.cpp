@@ -334,6 +334,17 @@ void TxdStudioView::render(
 
             const int cols = 2;
             const float cell_w = (grid_w - 34.0f) / static_cast<float>(cols);
+            const float text_wrap_width = cell_w - 18.0f;
+            const float card_base_height = 164.0f;
+            std::vector<float> row_heights((visible.size() + 1U) / 2U, card_base_height);
+            for (std::size_t k = 0; k < visible.size(); ++k) {
+                const auto& item = dict_->textures[visible[k]];
+                const char* item_name = item.name.empty() ? app::tr_c("common.unnamed") : item.name.c_str();
+                const ImVec2 name_size = ImGui::CalcTextSize(item_name, nullptr, false, text_wrap_width);
+                const float required_height = 82.0f + ImGui::GetStyle().ItemSpacing.y +
+                    name_size.y + ImGui::GetTextLineHeightWithSpacing() + 24.0f;
+                row_heights[k / 2U] = std::max(row_heights[k / 2U], required_height);
+            }
             for (std::size_t k = 0; k < visible.size(); ++k) {
                 const std::size_t idx = visible[k];
                 const auto& tex = dict_->textures[idx];
@@ -345,8 +356,8 @@ void TxdStudioView::render(
 
                 ImGui::PushID(static_cast<int>(idx));
                 ImGui::PushStyleColor(ImGuiCol_ChildBg, sel ? ImVec4(0.18f, 0.27f, 0.42f, 1.0f) : pal.bg_surface);
-                // Leave enough vertical room for wrapped texture names and metadata.
-                ImGui::BeginChild("##ThumbCard", ImVec2(cell_w, 164.0f), true,
+                // Each row grows to fit its longest wrapped texture name.
+                ImGui::BeginChild("##ThumbCard", ImVec2(cell_w, row_heights[k / 2U]), true,
                     ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
                 {
                     if (idx < thumb_textures_.size() && thumb_textures_[idx].valid()) {
