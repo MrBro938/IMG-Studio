@@ -210,12 +210,10 @@ void render_inspector_panel(
                 doc->undo();
                 state.filter_dirty = true;
             }
-            ImGui::SameLine();
             if (ImGui::Button(app::tr_c("inspector.history.redo")) && !busy && hist.can_redo()) {
                 doc->redo();
                 state.filter_dirty = true;
             }
-            ImGui::SameLine();
             if (ImGui::Button(app::tr_c("inspector.history.discard")) && !busy && doc->has_pending_changes()) {
                 doc->discard_pending_changes();
                 state.selected_ids.clear();
@@ -273,17 +271,13 @@ void render_inspector_panel(
             ImGui::Spacing();
             ImGui::TextColored(pal.danger, "%s",
                 app::trf("inspector.validation.errors", {{"count", std::to_string(rep.error_count)}}).c_str());
-            ImGui::SameLine();
             ImGui::TextColored(pal.warning, "%s",
                 app::trf("inspector.validation.warnings", {{"count", std::to_string(rep.warning_count)}}).c_str());
-            ImGui::SameLine();
             ImGui::TextColored(pal.info_cyan, "%s",
                 app::trf("inspector.validation.info", {{"count", std::to_string(rep.info_count)}}).c_str());
 
             ImGui::Checkbox(app::tr_c("inspector.validation.filter_errors"), &state.show_val_errors);
-            ImGui::SameLine();
             ImGui::Checkbox(app::tr_c("inspector.validation.filter_warnings"), &state.show_val_warnings);
-            ImGui::SameLine();
             ImGui::Checkbox(app::tr_c("inspector.validation.filter_info"), &state.show_val_info);
             ImGui::Separator();
 
@@ -343,7 +337,7 @@ void render_inspector_panel(
             : controller.backup_manager().list_backups();
 
         if (backups.empty()) {
-            ImGui::TextDisabled("%s", app::tr_c("inspector.backups.none"));
+            ImGui::TextWrapped("%s", app::tr_c("inspector.backups.none"));
             ImGui::TextWrapped("%s", app::tr_c("inspector.backups.hint"));
         } else {
             ImGui::BeginChild("##BackupList", ImVec2(0, 0), false);
