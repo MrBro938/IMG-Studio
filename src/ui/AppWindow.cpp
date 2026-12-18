@@ -128,6 +128,8 @@ int run_application(const AppLaunchOptions& options) {
         return 2;
     }
 
+    app::ArchiveController controller(options.settings_file_override);
+
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -135,13 +137,20 @@ int run_application(const AppLaunchOptions& options) {
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     }
 
-    GLFWwindow* window = glfwCreateWindow(1400, 860, "IMG Studio 2.0 — GTA San Andreas Asset & Archive Studio", nullptr, nullptr);
+    const auto& saved_window = controller.settings();
+    GLFWwindow* window = glfwCreateWindow(
+        saved_window.window_width, saved_window.window_height,
+        "IMG Studio 2.0 — GTA San Andreas Asset & Archive Studio", nullptr, nullptr);
     if (!window) {
         glfwTerminate();
         return 3;
     }
 
     glfwSetWindowSizeLimits(window, 1024, 640, GLFW_DONT_CARE, GLFW_DONT_CARE);
+    glfwSetWindowPos(window, saved_window.window_x, saved_window.window_y);
+    if (saved_window.window_maximized) {
+        glfwMaximizeWindow(window);
+    }
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
 
@@ -157,7 +166,6 @@ int run_application(const AppLaunchOptions& options) {
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.IniFilename = nullptr;
 
-    app::ArchiveController controller(options.settings_file_override);
     (void)app::Localization::instance().load_from_directory(platform::resolve_asset_path("locales"));
     if (options.initial_language.has_value()) {
         app::Localization::instance().set_language(*options.initial_language);
@@ -290,6 +298,16 @@ int run_application(const AppLaunchOptions& options) {
                 gl_err);
             break;
         }
+    }
+
+    if (!options.smoke_test) {
+        const bool maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE;
+        controller.settings().window_maximized = maximized;
+        if (!maximized && glfwGetWindowAttrib(window, GLFW_ICONIFIED) != GLFW_TRUE) {
+            glfwGetWindowPos(window, &controller.settings().window_x, &controller.settings().window_y);
+            glfwGetWindowSize(window, &controller.settings().window_width, &controller.settings().window_height);
+        }
+        (void)controller.save_settings();
     }
 
     modules.shutdown();
