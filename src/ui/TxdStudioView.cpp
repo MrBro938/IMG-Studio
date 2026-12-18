@@ -345,7 +345,8 @@ void TxdStudioView::render(
 
                 ImGui::PushID(static_cast<int>(idx));
                 ImGui::PushStyleColor(ImGuiCol_ChildBg, sel ? ImVec4(0.18f, 0.27f, 0.42f, 1.0f) : pal.bg_surface);
-                ImGui::BeginChild("##ThumbCard", ImVec2(cell_w, 138.0f), true, ImGuiWindowFlags_NoScrollbar);
+                // Leave enough vertical room for wrapped texture names and metadata.
+                ImGui::BeginChild("##ThumbCard", ImVec2(cell_w, 164.0f), true, ImGuiWindowFlags_NoScrollbar);
                 {
                     if (idx < thumb_textures_.size() && thumb_textures_[idx].valid()) {
                         ImGui::Image(
@@ -356,7 +357,7 @@ void TxdStudioView::render(
                         ImGui::SetCursorPos(ImVec2(12.0f, 38.0f));
                         ImGui::TextColored(pal.warning, "%s", app::tr_c("txd.unsupported"));
                     }
-                    ImGui::Text("%s", tex.name.empty() ? app::tr_c("common.unnamed") : tex.name.c_str());
+                    ImGui::TextWrapped("%s", tex.name.empty() ? app::tr_c("common.unnamed") : tex.name.c_str());
                     ImGui::TextDisabled("%ux%u  %s", tex.width, tex.height, tex.format_name.c_str());
                 }
                 ImGui::EndChild();
