@@ -104,27 +104,26 @@ void render_inspector_panel(
         "inspector.tab.validation",
         "inspector.tab.backups"
     };
-    if (ImGui::BeginTable("##InspectorNavigation", 2,
-            ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoSavedSettings)) {
-        for (int i = 0; i < 4; ++i) {
-            ImGui::TableNextColumn();
-            const std::string label = app::tr(inspector_tab_keys[i]);
-            const bool is_active = (active_inspector_tab == i);
-            if (is_active) {
-                ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
-                ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
-            }
-            ImGui::PushID(i);
-            if (ImGui::Button(label.c_str())) {
-                active_inspector_tab = i;
-            }
-            ImGui::PopID();
-            if (is_active) {
-                ImGui::PopStyleColor(3);
-            }
+    for (int i = 0; i < 4; ++i) {
+        if ((i % 2) != 0) {
+            ImGui::SameLine();
         }
-        ImGui::EndTable();
+
+        const std::string label = app::tr(inspector_tab_keys[i]);
+        const bool is_active = (active_inspector_tab == i);
+        if (is_active) {
+            ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
+        }
+        ImGui::PushID(i);
+        if (ImGui::Button(label.c_str())) {
+            active_inspector_tab = i;
+        }
+        ImGui::PopID();
+        if (is_active) {
+            ImGui::PopStyleColor(3);
+        }
     }
     ImGui::Separator();
 
