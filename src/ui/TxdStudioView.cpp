@@ -229,7 +229,13 @@ void TxdStudioView::render(
             app::tr_c("txd.dim.256"),
             app::tr_c("txd.dim.ge512")
         };
-        ImGui::SetNextItemWidth(115.0f);
+        float dim_filter_width = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f;
+        for (const char* item : dim_items) {
+            dim_filter_width = std::max(dim_filter_width,
+                ImGui::CalcTextSize(item).x + ImGui::GetFrameHeight() +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
+        ImGui::SetNextItemWidth(dim_filter_width);
         if (ImGui::Combo("##DimFilter", &dim_idx, dim_items, 5)) {
             dim_filter_ = static_cast<DimFilter>(dim_idx);
         }
@@ -241,7 +247,13 @@ void TxdStudioView::render(
             app::tr_c("txd.sort.name"),
             app::tr_c("txd.sort.size")
         };
-        ImGui::SetNextItemWidth(120.0f);
+        float sort_width = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f;
+        for (const char* item : sort_items) {
+            sort_width = std::max(sort_width,
+                ImGui::CalcTextSize(item).x + ImGui::GetFrameHeight() +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
+        ImGui::SetNextItemWidth(sort_width);
         if (ImGui::Combo("##TxdSort", &sort_idx, sort_items, 3)) {
             sort_mode_ = static_cast<SortMode>(sort_idx);
         }
