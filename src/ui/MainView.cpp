@@ -233,7 +233,8 @@ void render_empty_state(app::ArchiveController& controller, void* native_hwnd, c
         ImGui::GetCursorPosY() + std::max(40.0f, (avail.y - 260.0f) * 0.38f)));
 
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_surface);
-    ImGui::BeginChild("##EmptyStateCard", ImVec2(card_w, 250.0f), true);
+    const float card_h = 250.0f;
+    ImGui::BeginChild("##EmptyStateCard", ImVec2(card_w, card_h), true);
 
     if (fonts.semibold) ImGui::PushFont(fonts.semibold);
     ImGui::Text("%s  %s", icons::kDatabase, app::tr_c("empty.title"));
@@ -259,7 +260,10 @@ void render_empty_state(app::ArchiveController& controller, void* native_hwnd, c
     }
 
     ImGui::Spacing();
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
     ImGui::TextDisabled("%s", app::tr_c("empty.shortcuts"));
+    ImGui::PopTextWrapPos();
+    // Wrap the shortcut hint to the card width instead of letting it run past the edge.
     ImGui::EndChild();
     ImGui::PopStyleColor();
 }
