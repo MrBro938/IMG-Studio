@@ -24,7 +24,7 @@ struct AppSettings {
     bool verify_payloads_on_open = false;
     float ui_scale = 1.0f;
     float sidebar_width = 270.0f;
-    float inspector_width = 340.0f;
+    float inspector_width = 480.0f;
     bool show_sidebar = true;
     bool show_inspector = true;
     std::vector<std::filesystem::path> recent_files;
