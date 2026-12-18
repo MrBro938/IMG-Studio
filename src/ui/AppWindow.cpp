@@ -147,7 +147,38 @@ int run_application(const AppLaunchOptions& options) {
     }
 
     glfwSetWindowSizeLimits(window, 1024, 640, GLFW_DONT_CARE, GLFW_DONT_CARE);
-    glfwSetWindowPos(window, saved_window.window_x, saved_window.window_y);
+
+    int restore_x = saved_window.window_x;
+    int restore_y = saved_window.window_y;
+    int monitor_count = 0;
+    GLFWmonitor** monitors = glfwGetMonitors(&monitor_count);
+    bool intersects_monitor = false;
+    for (int i = 0; monitors && i < monitor_count; ++i) {
+        int monitor_x = 0;
+        int monitor_y = 0;
+        int monitor_w = 0;
+        int monitor_h = 0;
+        glfwGetMonitorWorkarea(monitors[i], &monitor_x, &monitor_y, &monitor_w, &monitor_h);
+        const bool intersects =
+            restore_x < monitor_x + monitor_w &&
+            restore_x + saved_window.window_width > monitor_x &&
+            restore_y < monitor_y + monitor_h &&
+            restore_y + saved_window.window_height > monitor_y;
+        if (intersects) {
+            intersects_monitor = true;
+            break;
+        }
+    }
+    if (!intersects_monitor && monitor_count > 0 && monitors && monitors[0]) {
+        int monitor_x = 0;
+        int monitor_y = 0;
+        int monitor_w = 0;
+        int monitor_h = 0;
+        glfwGetMonitorWorkarea(monitors[0], &monitor_x, &monitor_y, &monitor_w, &monitor_h);
+        restore_x = monitor_x + (monitor_w - saved_window.window_width) / 2;
+        restore_y = monitor_y + (monitor_h - saved_window.window_height) / 2;
+    }
+    glfwSetWindowPos(window, restore_x, restore_y);
     if (saved_window.window_maximized) {
         glfwMaximizeWindow(window);
     }
