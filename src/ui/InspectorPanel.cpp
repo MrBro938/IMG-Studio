@@ -116,7 +116,7 @@ void render_inspector_panel(
                 ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
             }
             ImGui::PushID(i);
-            if (ImGui::Button(label.c_str(), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f))) {
+            if (ImGui::Button(label.c_str())) {
                 active_inspector_tab = i;
             }
             ImGui::PopID();
