@@ -4,10 +4,11 @@ IMG Studio loads translations dynamically at startup from UTF-8 JSON files under
 
 ---
 
-## 1. Existing Locales & Template
+## 1. Supported Locales & Template
 
 - `assets/locales/en.json` — Master reference language (**English**, `429` keys).
 - `assets/locales/es.json` — Complete reference translation (**Español**).
+- `assets/locales/ru.json` — Complete Russian translation (**Русский**).
 - `assets/locales/template.json` — Empty contributor template with all `429` keys ready to fill out (ignored automatically by IMG Studio at runtime).
 
 ---

@@ -96,12 +96,49 @@ void render_inspector_panel(
     auto* doc = controller.active_document();
     const auto& pal = theme_palette();
 
-    if (!ImGui::BeginTabBar("##InspectorTabs")) {
-        return;
+    // Two-column navigation keeps every inspector tab compact and readable.
+    static int active_inspector_tab = 0;
+    const char* inspector_tab_keys[] = {
+        "inspector.tab.properties",
+        "inspector.tab.history",
+        "inspector.tab.validation",
+        "inspector.tab.backups"
+    };
+    std::string inspector_tab_labels[4];
+    float inspector_tab_button_width = 0.0f;
+    for (int i = 0; i < 4; ++i) {
+        inspector_tab_labels[i] = app::tr(inspector_tab_keys[i]);
+        inspector_tab_button_width = std::max(
+            inspector_tab_button_width,
+            ImGui::CalcTextSize(inspector_tab_labels[i].c_str()).x +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
     }
 
-    // 1. Properties tab
-    if (ImGui::BeginTabItem((app::tr("inspector.tab.properties") + "###InspProps").c_str())) {
+    for (int i = 0; i < 4; ++i) {
+        if ((i % 2) != 0) {
+            ImGui::SameLine();
+        }
+
+        const bool is_active = (active_inspector_tab == i);
+        if (is_active) {
+            ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
+        }
+        ImGui::PushID(i);
+        if (ImGui::Button(inspector_tab_labels[i].c_str(),
+                ImVec2(inspector_tab_button_width, 0.0f))) {
+            active_inspector_tab = i;
+        }
+        ImGui::PopID();
+        if (is_active) {
+            ImGui::PopStyleColor(3);
+        }
+    }
+    ImGui::Separator();
+
+    if (active_inspector_tab == 0) {
+
         if (!doc || !state.primary_selected_id.has_value()) {
             ImGui::Spacing();
             ImGui::TextDisabled("%s", app::tr_c("inspector.select_prompt"));
@@ -189,31 +226,31 @@ void render_inspector_panel(
                         }
                     }
                     if (!any_diag) {
-                        ImGui::TextColored(pal.success, "%s %s", icons::kCircleCheck, app::tr_c("inspector.no_entry_diagnostics"));
+                        ImGui::PushStyleColor(ImGuiCol_Text, pal.success);
+                        ImGui::TextWrapped("%s %s", icons::kCircleCheck, app::tr_c("inspector.no_entry_diagnostics"));
+                        ImGui::PopStyleColor();
                     }
                 }
             }
         }
-        ImGui::EndTabItem();
+
     }
 
     // 2. Pending Changes / Operation History tab
-    if (ImGui::BeginTabItem((app::tr("inspector.tab.history") + "###InspHist").c_str())) {
+    if (active_inspector_tab == 1) {
         if (!doc) {
             ImGui::TextDisabled("%s", app::tr_c("inspector.no_archive_open"));
         } else {
             const bool busy = controller.is_busy();
             const auto& hist = doc->history();
-            if (ImGui::Button(app::tr_c("inspector.history.undo"), ImVec2(85, 0)) && !busy && hist.can_undo()) {
+            if (ImGui::Button(app::tr_c("inspector.history.undo")) && !busy && hist.can_undo()) {
                 doc->undo();
                 state.filter_dirty = true;
             }
-            ImGui::SameLine();
-            if (ImGui::Button(app::tr_c("inspector.history.redo"), ImVec2(85, 0)) && !busy && hist.can_redo()) {
+            if (ImGui::Button(app::tr_c("inspector.history.redo")) && !busy && hist.can_redo()) {
                 doc->redo();
                 state.filter_dirty = true;
             }
-            ImGui::SameLine();
             if (ImGui::Button(app::tr_c("inspector.history.discard")) && !busy && doc->has_pending_changes()) {
                 doc->discard_pending_changes();
                 state.selected_ids.clear();
@@ -247,11 +284,11 @@ void render_inspector_panel(
                 ImGui::EndChild();
             }
         }
-        ImGui::EndTabItem();
+
     }
 
     // 3. Validation tab
-    if (ImGui::BeginTabItem((app::tr("inspector.tab.validation") + "###InspVal").c_str())) {
+    if (active_inspector_tab == 2) {
         if (!doc) {
             ImGui::TextDisabled("%s", app::tr_c("inspector.no_archive_open"));
         } else {
@@ -261,11 +298,9 @@ void render_inspector_panel(
             if (ImGui::Button(app::tr_c("inspector.validation.quick")) && !busy) {
                 controller.start_validate_active(false);
             }
-            ImGui::SameLine();
             if (ImGui::Button(app::tr_c("inspector.validation.full")) && !busy) {
                 controller.start_validate_active(true);
             }
-            ImGui::SameLine();
             if (ImGui::Button(app::tr_c("inspector.validation.export_json")) && !busy) {
                 export_validation_report_json(*doc, native_hwnd, state);
             }
@@ -273,17 +308,13 @@ void render_inspector_panel(
             ImGui::Spacing();
             ImGui::TextColored(pal.danger, "%s",
                 app::trf("inspector.validation.errors", {{"count", std::to_string(rep.error_count)}}).c_str());
-            ImGui::SameLine();
             ImGui::TextColored(pal.warning, "%s",
                 app::trf("inspector.validation.warnings", {{"count", std::to_string(rep.warning_count)}}).c_str());
-            ImGui::SameLine();
             ImGui::TextColored(pal.info_cyan, "%s",
                 app::trf("inspector.validation.info", {{"count", std::to_string(rep.info_count)}}).c_str());
 
             ImGui::Checkbox(app::tr_c("inspector.validation.filter_errors"), &state.show_val_errors);
-            ImGui::SameLine();
             ImGui::Checkbox(app::tr_c("inspector.validation.filter_warnings"), &state.show_val_warnings);
-            ImGui::SameLine();
             ImGui::Checkbox(app::tr_c("inspector.validation.filter_info"), &state.show_val_info);
             ImGui::Separator();
 
@@ -324,16 +355,15 @@ void render_inspector_panel(
             }
             ImGui::EndChild();
         }
-        ImGui::EndTabItem();
+
     }
 
     // 4. Backups tab
-    if (ImGui::BeginTabItem((app::tr("inspector.tab.backups") + "###InspBkp").c_str())) {
+    if (active_inspector_tab == 3) {
         const bool busy = controller.is_busy();
         if (doc && ImGui::Button(app::tr_c("inspector.backups.create")) && !busy) {
             controller.start_manual_backup_active("User-requested manual backup");
         }
-        ImGui::SameLine();
         if (ImGui::Button(app::tr_c("inspector.backups.open_folder"))) {
             (void)platform::open_directory_in_file_manager(controller.backup_manager().backup_directory());
         }
@@ -344,7 +374,7 @@ void render_inspector_panel(
             : controller.backup_manager().list_backups();
 
         if (backups.empty()) {
-            ImGui::TextDisabled("%s", app::tr_c("inspector.backups.none"));
+            ImGui::TextWrapped("%s", app::tr_c("inspector.backups.none"));
             ImGui::TextWrapped("%s", app::tr_c("inspector.backups.hint"));
         } else {
             ImGui::BeginChild("##BackupList", ImVec2(0, 0), false);
@@ -367,11 +397,9 @@ void render_inspector_panel(
                     if (ImGui::SmallButton(app::tr_c("inspector.backups.restore")) && !busy) {
                         controller.start_restore_backup(b, controller.active_tab_index());
                     }
-                    ImGui::SameLine();
                     if (ImGui::SmallButton(app::tr_c("inspector.backups.reveal"))) {
                         (void)platform::reveal_in_file_manager(b.backup_file_path);
                     }
-                    ImGui::SameLine();
                     if (ImGui::SmallButton(app::tr_c("inspector.backups.copy_info"))) {
                         ImGui::SetClipboardText(app::BackupManager::recovery_instructions(b).c_str());
                         state.push_toast(app::tr("toast.copied_recovery"), b.id);
@@ -382,10 +410,9 @@ void render_inspector_panel(
             }
             ImGui::EndChild();
         }
-        ImGui::EndTabItem();
+
     }
 
-    ImGui::EndTabBar();
 }
 
 } // namespace imgstudio::ui

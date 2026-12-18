@@ -24,12 +24,17 @@ struct AppSettings {
     bool verify_payloads_on_open = false;
     float ui_scale = 1.0f;
     float sidebar_width = 270.0f;
-    float inspector_width = 340.0f;
+    float inspector_width = 400.0f;
     bool show_sidebar = true;
     bool show_inspector = true;
     std::vector<std::filesystem::path> recent_files;
     std::size_t max_recent_files = 15U;
     std::string language = "auto";
+    int window_x = 100;
+    int window_y = 100;
+    int window_width = 1400;
+    int window_height = 860;
+    bool window_maximized = false;
 
     void add_recent_file(const std::filesystem::path& path);
 };

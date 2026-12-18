@@ -47,9 +47,14 @@ void BatchView::render(
             summary.failed > 0U);
     }
 
-    // Configuration strip
+    // Four configuration rows at most: queue, operation, operation options, start.
+    const ImGuiStyle& panel_style = ImGui::GetStyle();
+    const float panel_row_height = ImGui::GetFrameHeightWithSpacing();
+    const float batch_panel_height = panel_style.WindowPadding.y * 2.0f +
+        panel_row_height * 4.0f + panel_style.FrameBorderSize * 2.0f;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##BatchConfig", ImVec2(0.0f, 155.0f), true);
+    ImGui::BeginChild("##BatchConfig", ImVec2(0.0f, batch_panel_height), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         if (ImGui::Button((std::string(icons::kPlus) + " " + app::tr("batch.add_archives") + "###BatchAdd").c_str()) && !running) {
             auto files = platform::open_files_dialog(
@@ -135,7 +140,10 @@ void BatchView::render(
 
         if (!can_start) ImGui::BeginDisabled();
         ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
-        if (ImGui::Button((app::tr("batch.start") + "###BatchStart").c_str(), ImVec2(175.0f, 0.0f))) {
+        const std::string start_label = app::tr("batch.start") + "###BatchStart";
+        const float start_button_width = ImGui::CalcTextSize(app::tr_c("batch.start")).x +
+            ImGui::GetStyle().FramePadding.x * 2.0f;
+        if (ImGui::Button(start_label.c_str(), ImVec2(start_button_width, 0.0f))) {
             app::BatchJobSpec spec;
             spec.operation = op;
             spec.archive_paths = queued_archives_;

@@ -1,0 +1,55 @@
+name: Build IMG Studio
+
+on:
+  push:
+    branches:
+      - main
+      - feature/window-persistence-russian-localization
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: img-studio-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    name: Windows x64 Release (MinGW-w64)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install cross-compilation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build zip python3 git \
+            mingw-w64 \
+            gcc-mingw-w64-x86-64-posix \
+            g++-mingw-w64-x86-64-posix
+
+      - name: Build and package Windows x64
+        run: |
+          chmod +x scripts/package_release.sh
+          ./scripts/package_release.sh
+
+      - name: Generate SHA-256 checksum
+        run: |
+          cd dist
+          sha256sum IMGStudio-2.1.0-win64.zip > IMGStudio-2.1.0-win64.zip.sha256
+
+      - name: Upload Windows x64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: IMGStudio-2.1.0-win64
+          path: |
+            dist/IMGStudio-2.1.0-win64.zip
+            dist/IMGStudio-2.1.0-win64.zip.sha256
+          if-no-files-found: error
+          retention-days: 1

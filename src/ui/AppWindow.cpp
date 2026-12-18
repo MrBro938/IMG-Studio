@@ -124,9 +124,15 @@ void write_smoke_report(
 } // namespace
 
 int run_application(const AppLaunchOptions& options) {
+    // Remove the temporary navigation log left by older diagnostic builds.
+    std::error_code log_remove_error;
+    std::filesystem::remove(std::filesystem::current_path() / "img_studio_navigation.log", log_remove_error);
+
     if (!glfwInit()) {
         return 2;
     }
+
+    app::ArchiveController controller(options.settings_file_override);
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -135,13 +141,51 @@ int run_application(const AppLaunchOptions& options) {
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     }
 
-    GLFWwindow* window = glfwCreateWindow(1400, 860, "IMG Studio 2.0 — GTA San Andreas Asset & Archive Studio", nullptr, nullptr);
+    const auto& saved_window = controller.settings();
+    GLFWwindow* window = glfwCreateWindow(
+        saved_window.window_width, saved_window.window_height,
+        "IMG Studio 2.0 — GTA San Andreas Asset & Archive Studio", nullptr, nullptr);
     if (!window) {
         glfwTerminate();
         return 3;
     }
 
     glfwSetWindowSizeLimits(window, 1024, 640, GLFW_DONT_CARE, GLFW_DONT_CARE);
+
+    int restore_x = saved_window.window_x;
+    int restore_y = saved_window.window_y;
+    int monitor_count = 0;
+    GLFWmonitor** monitors = glfwGetMonitors(&monitor_count);
+    bool intersects_monitor = false;
+    for (int i = 0; monitors && i < monitor_count; ++i) {
+        int monitor_x = 0;
+        int monitor_y = 0;
+        int monitor_w = 0;
+        int monitor_h = 0;
+        glfwGetMonitorWorkarea(monitors[i], &monitor_x, &monitor_y, &monitor_w, &monitor_h);
+        const bool intersects =
+            restore_x < monitor_x + monitor_w &&
+            restore_x + saved_window.window_width > monitor_x &&
+            restore_y < monitor_y + monitor_h &&
+            restore_y + saved_window.window_height > monitor_y;
+        if (intersects) {
+            intersects_monitor = true;
+            break;
+        }
+    }
+    if (!intersects_monitor && monitor_count > 0 && monitors && monitors[0]) {
+        int monitor_x = 0;
+        int monitor_y = 0;
+        int monitor_w = 0;
+        int monitor_h = 0;
+        glfwGetMonitorWorkarea(monitors[0], &monitor_x, &monitor_y, &monitor_w, &monitor_h);
+        restore_x = monitor_x + (monitor_w - saved_window.window_width) / 2;
+        restore_y = monitor_y + (monitor_h - saved_window.window_height) / 2;
+    }
+    glfwSetWindowPos(window, restore_x, restore_y);
+    if (saved_window.window_maximized) {
+        glfwMaximizeWindow(window);
+    }
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
 
@@ -157,7 +201,6 @@ int run_application(const AppLaunchOptions& options) {
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.IniFilename = nullptr;
 
-    app::ArchiveController controller(options.settings_file_override);
     (void)app::Localization::instance().load_from_directory(platform::resolve_asset_path("locales"));
     if (options.initial_language.has_value()) {
         app::Localization::instance().set_language(*options.initial_language);
@@ -290,6 +333,16 @@ int run_application(const AppLaunchOptions& options) {
                 gl_err);
             break;
         }
+    }
+
+    if (!options.smoke_test) {
+        const bool maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE;
+        controller.settings().window_maximized = maximized;
+        if (!maximized && glfwGetWindowAttrib(window, GLFW_ICONIFIED) != GLFW_TRUE) {
+            glfwGetWindowPos(window, &controller.settings().window_x, &controller.settings().window_y);
+            glfwGetWindowSize(window, &controller.settings().window_width, &controller.settings().window_height);
+        }
+        (void)controller.save_settings();
     }
 
     modules.shutdown();

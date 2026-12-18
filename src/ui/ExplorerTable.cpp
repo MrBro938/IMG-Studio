@@ -10,13 +10,14 @@
 #include <misc/cpp/imgui_stdlib.h>
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <cstdio>
 #include <string>
 
 namespace imgstudio::ui {
 
 namespace {
-
 std::string format_size_human(std::uint64_t bytes) {
     char buf[64];
     if (bytes < 1024ULL) {
@@ -424,14 +425,24 @@ void render_explorer_table(
                     state.anchor_visible_row = static_cast<std::size_t>(row);
                 }
             }
-            if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !controller.is_busy()) {
+            const auto open_entry_preview = [&]() {
+                if (controller.is_busy()) return;
                 if (entry.category == core::FileCategory::DffModel) {
+                    state.pending_preview_txd_entry_id.reset();
                     state.pending_preview_dff_entry_id = entry.id;
                     state.active_workspace = WorkspaceTab::DffStudio;
                 } else if (entry.category == core::FileCategory::TxdTexture) {
+                    state.pending_preview_dff_entry_id.reset();
                     state.pending_preview_txd_entry_id = entry.id;
                     state.active_workspace = WorkspaceTab::TxdStudio;
                 }
+            };
+            const bool row_hovered = ImGui::IsItemHovered();
+            const bool row_double_clicked = ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+            if (row_double_clicked) {
+            }
+            if (row_hovered && row_double_clicked) {
+                open_entry_preview();
             }
 
             if (ImGui::BeginPopupContextItem("EntryContextMenu")) {
@@ -479,6 +490,12 @@ void render_explorer_table(
                 ImGui::TextColored(pal.text_muted, "%s  %s", category_icon(entry.category), entry.name.c_str());
             } else {
                 ImGui::Text("%s  %s", category_icon(entry.category), entry.name.c_str());
+            }
+            // Keep preview activation attached to the filename itself, not only
+            // the row-wide selection hit target.
+            if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+
+                open_entry_preview();
             }
 
             // Col 2: Extension

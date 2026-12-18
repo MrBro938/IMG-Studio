@@ -65,7 +65,7 @@ Native Windows x64 application for GTA San Andreas IMG VER2 archives, RenderWare
 ## Contents
 
 - `IMGStudio.exe` — Standalone Windows x64 executable (static C++/pthread runtime; standard Windows system DLLs only).
-- `assets/` — Application fonts (Inter, JetBrains Mono, Font Awesome 6 Free), icon assets, and UTF-8 JSON locales (`assets/locales/en.json`, `es.json`, `template.json`). Keep this folder next to `IMGStudio.exe`.
+- `assets/` — Application fonts (Inter, JetBrains Mono, Font Awesome 6 Free), icon assets, and UTF-8 JSON locales (`assets/locales/en.json`, `es.json`, `ru.json`, `template.json`). Keep this folder next to `IMGStudio.exe`.
 - `README.md` & `README.es.md` — Bilingual feature overview, quick start, and documentation index.
 - `LICENSE` — Project license file (confirm final owner selection before public release).
 - `THIRD_PARTY_LICENSES.txt` — Licenses for bundled libraries and fonts.

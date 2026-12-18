@@ -51,9 +51,14 @@ void ImgCompareView::render(
     const auto& pal = theme_palette();
     const bool busy = service_.is_busy();
 
-    // Top selection panel
+    // The compare controls occupy three rows: archive A, archive B, and actions.
+    const ImGuiStyle& panel_style = ImGui::GetStyle();
+    const float panel_row_height = ImGui::GetFrameHeightWithSpacing();
+    const float compare_panel_height = panel_style.WindowPadding.y * 2.0f +
+        panel_row_height * 3.0f + panel_style.FrameBorderSize * 2.0f;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##CompareTop", ImVec2(0.0f, 118.0f), true);
+    ImGui::BeginChild("##CompareTop", ImVec2(0.0f, compare_panel_height), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         std::string a_str = platform::to_utf8(archive_a_);
         std::string b_str = platform::to_utf8(archive_b_);
@@ -78,6 +83,8 @@ void ImgCompareView::render(
             }
         }
 
+        // Start archive B on a dedicated row even when no active IMG tab exists.
+        ImGui::NewLine();
         ImGui::TextUnformatted(app::tr_c("compare.archive_b"));
         ImGui::SameLine(95.0f);
         ImGui::SetNextItemWidth(430.0f);
@@ -98,10 +105,12 @@ void ImgCompareView::render(
             }
         }
 
+        // Keep the compare action below the archive B input row.
+        ImGui::NewLine();
         const bool can_run = !busy && !archive_a_.empty() && !archive_b_.empty();
         if (!can_run) ImGui::BeginDisabled();
         ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
-        if (ImGui::Button((std::string(icons::kCheckDouble) + " " + app::tr("compare.run") + "###CmpRun").c_str(), ImVec2(190.0f, 0.0f))) {
+        if (ImGui::Button((std::string(icons::kCheckDouble) + " " + app::tr("compare.run") + "###CmpRun").c_str())) {
             service_.start_compare(archive_a_, archive_b_);
         }
         ImGui::PopStyleColor();

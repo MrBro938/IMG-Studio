@@ -15,6 +15,11 @@ TEST_CASE("AppSettings save and load round-trip and corrupt fallback", "[app][se
     s.auto_backup_before_commit = false;
     s.duplicate_policy = DuplicateImportPolicy::AutoRename;
     s.ui_scale = 1.25f;
+    s.window_x = 245;
+    s.window_y = 135;
+    s.window_width = 1600;
+    s.window_height = 900;
+    s.window_maximized = true;
     s.add_recent_file(tmp.path() / "a.img");
     s.add_recent_file(tmp.path() / "b.img");
     s.add_recent_file(tmp.path() / "a.img"); // moves to front without duplicating
@@ -26,6 +31,11 @@ TEST_CASE("AppSettings save and load round-trip and corrupt fallback", "[app][se
     REQUIRE(loaded.auto_backup_before_commit == false);
     REQUIRE(loaded.duplicate_policy == DuplicateImportPolicy::AutoRename);
     REQUIRE(loaded.ui_scale == 1.25f);
+    REQUIRE(loaded.window_x == 245);
+    REQUIRE(loaded.window_y == 135);
+    REQUIRE(loaded.window_width == 1600);
+    REQUIRE(loaded.window_height == 900);
+    REQUIRE(loaded.window_maximized);
     REQUIRE(loaded.recent_files.size() == 2);
     REQUIRE(loaded.recent_files[0].filename() == "a.img");
 

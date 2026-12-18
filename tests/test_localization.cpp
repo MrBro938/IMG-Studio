@@ -39,7 +39,7 @@ std::filesystem::path find_locales_dir() {
 
 } // namespace
 
-TEST_CASE("LocalizationManager loads real EN/ES locales and ignores template.json", "[app][localization]") {
+TEST_CASE("LocalizationManager loads real EN/ES/RU locales and ignores template.json", "[app][localization]") {
     const auto locales_dir = find_locales_dir();
     REQUIRE_FALSE(locales_dir.empty());
 
@@ -54,6 +54,7 @@ TEST_CASE("LocalizationManager loads real EN/ES locales and ignores template.jso
     REQUIRE(available[0].native_name == "English");
 
     bool has_es = false;
+    bool has_ru = false;
     bool has_template = false;
     for (const auto& m : available) {
         if (m.code == "es") {
@@ -61,11 +62,17 @@ TEST_CASE("LocalizationManager loads real EN/ES locales and ignores template.jso
             REQUIRE(m.native_name == "Español");
             REQUIRE(m.english_name == "Spanish");
         }
+        if (m.code == "ru") {
+            has_ru = true;
+            REQUIRE(m.native_name == "Русский");
+            REQUIRE(m.english_name == "Russian");
+        }
         if (m.code == "xx" || m.code == "template") {
             has_template = true;
         }
     }
     REQUIRE(has_es);
+    REQUIRE(has_ru);
     REQUIRE_FALSE(has_template);
 }
 
@@ -85,6 +92,11 @@ TEST_CASE("LocalizationManager live switching, fallback, missing diagnostics, an
     REQUIRE(loc.current_language() == "es");
     REQUIRE(loc.tr("common.yes") == "Sí");
     REQUIRE(loc.tr("menu.file.settings") != "Settings...");
+
+    REQUIRE(loc.set_language("ru"));
+    REQUIRE(loc.current_language() == "ru");
+    REQUIRE(loc.tr("common.yes") == "Да");
+    REQUIRE(loc.tr("menu.file.open") == "Открыть архив...");
 
     // Switch back cleanly without restart
     REQUIRE(loc.set_language("en"));
@@ -178,12 +190,13 @@ TEST_CASE("AppSettings persists explicit and auto language selection", "[app][se
     REQUIRE(auto_reloaded.language == "auto");
 }
 
-TEST_CASE("EN and ES locale JSON files maintain 100 percent key and placeholder parity", "[app][localization]") {
+TEST_CASE("EN, ES and RU locale JSON files maintain 100 percent key and placeholder parity", "[app][localization]") {
     const auto locales_dir = find_locales_dir();
     REQUIRE_FALSE(locales_dir.empty());
 
     nlohmann::json en_json;
     nlohmann::json es_json;
+    nlohmann::json ru_json;
     {
         std::ifstream f_en(locales_dir / "en.json", std::ios::binary);
         REQUIRE(f_en.is_open());
@@ -195,16 +208,28 @@ TEST_CASE("EN and ES locale JSON files maintain 100 percent key and placeholder 
         es_json = nlohmann::json::parse(f_es);
     }
 
+    {
+        std::ifstream f_ru(locales_dir / "ru.json", std::ios::binary);
+        REQUIRE(f_ru.is_open());
+        ru_json = nlohmann::json::parse(f_ru);
+    }
+
     const auto& en_s = en_json.at("strings");
     const auto& es_s = es_json.at("strings");
+    const auto& ru_s = ru_json.at("strings");
     REQUIRE(en_s.size() == es_s.size());
+    REQUIRE(en_s.size() == ru_s.size());
 
     for (const auto& [k, en_val] : en_s.items()) {
         REQUIRE(es_s.contains(k));
+        REQUIRE(ru_s.contains(k));
         const std::string en_str = en_val.get<std::string>();
         const std::string es_str = es_s.at(k).get<std::string>();
+        const std::string ru_str = ru_s.at(k).get<std::string>();
         REQUIRE_FALSE(en_str.empty());
         REQUIRE_FALSE(es_str.empty());
+        REQUIRE_FALSE(ru_str.empty());
+        REQUIRE(extract_placeholders(en_str) == extract_placeholders(ru_str));
         REQUIRE(extract_placeholders(en_str) == extract_placeholders(es_str));
     }
 }

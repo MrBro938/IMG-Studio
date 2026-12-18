@@ -11,10 +11,12 @@
 #include <misc/cpp/imgui_stdlib.h>
 
 #include <algorithm>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <vector>
 
 namespace imgstudio::ui {
-
 void TxdStudioView::shutdown() {
     thumb_textures_.clear();
     preview_gpu_tex_.release();
@@ -101,11 +103,13 @@ bool TxdStudioView::open_from_document_sync(const app::ArchiveDocument& doc, std
 void TxdStudioView::handle_loader_completions(UiState& ui_state) {
     for (auto& comp : loader_.poll_completions()) {
         if (!comp.ok) {
+
             last_error_ = comp.message;
             ui_state.push_toast(comp.message, comp.detail, true);
             continue;
         }
         if (comp.kind == app::AssetLoadCompletion::Kind::TxdLoaded && comp.txd_dict) {
+
             last_error_.clear();
             set_dictionary(comp.txd_dict);
             ui_state.push_toast(app::tr("toast.txd_loaded"), comp.txd_dict->source_name);
@@ -180,8 +184,12 @@ void TxdStudioView::render(
     void* native_hwnd,
     const FontBundle& fonts) {
     if (ui_state.pending_preview_txd_entry_id.has_value()) {
+        const auto entry_id = *ui_state.pending_preview_txd_entry_id;
         if (const auto* doc = controller.active_document()) {
-            loader_.start_load_txd_from_document(*doc, *ui_state.pending_preview_txd_entry_id, false);
+            loader_.start_load_txd_from_document(*doc, entry_id, false);
+
+        } else {
+
         }
         ui_state.pending_preview_txd_entry_id.reset();
     }
@@ -191,9 +199,14 @@ void TxdStudioView::render(
     const auto& pal = theme_palette();
     const bool busy = loader_.is_busy();
 
-    // Top TXD toolbar
+    // Size the two-row TXD toolbar from the active ImGui font and style.
+    const ImGuiStyle& toolbar_style = ImGui::GetStyle();
+    const float toolbar_row_height = ImGui::GetFrameHeightWithSpacing();
+    const float toolbar_height = toolbar_style.WindowPadding.y * 2.0f +
+        toolbar_row_height * 2.0f + toolbar_style.FrameBorderSize * 2.0f;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##TxdToolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##TxdToolbar", ImVec2(0.0f, toolbar_height), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("txd.open_btn") + "###TxdOpen").c_str()) && !busy) {
             if (auto p = platform::open_file_dialog(
@@ -216,7 +229,13 @@ void TxdStudioView::render(
             app::tr_c("txd.dim.256"),
             app::tr_c("txd.dim.ge512")
         };
-        ImGui::SetNextItemWidth(115.0f);
+        float dim_filter_width = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f;
+        for (const char* item : dim_items) {
+            dim_filter_width = std::max(dim_filter_width,
+                ImGui::CalcTextSize(item).x + ImGui::GetFrameHeight() +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
+        ImGui::SetNextItemWidth(dim_filter_width);
         if (ImGui::Combo("##DimFilter", &dim_idx, dim_items, 5)) {
             dim_filter_ = static_cast<DimFilter>(dim_idx);
         }
@@ -228,16 +247,26 @@ void TxdStudioView::render(
             app::tr_c("txd.sort.name"),
             app::tr_c("txd.sort.size")
         };
-        ImGui::SetNextItemWidth(120.0f);
+        float sort_width = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f;
+        for (const char* item : sort_items) {
+            sort_width = std::max(sort_width,
+                ImGui::CalcTextSize(item).x + ImGui::GetFrameHeight() +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
+        ImGui::SetNextItemWidth(sort_width);
         if (ImGui::Combo("##TxdSort", &sort_idx, sort_items, 3)) {
             sort_mode_ = static_cast<SortMode>(sort_idx);
         }
 
-        ImGui::SameLine();
-        ImGui::TextDisabled("|");
-        ImGui::SameLine();
+        ImGui::SetCursorPosY(toolbar_style.WindowPadding.y + toolbar_row_height);
         const char* fmt_items[] = {"PNG", "TGA", "BMP"};
-        ImGui::SetNextItemWidth(75.0f);
+        float export_format_width = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f;
+        for (const char* item : fmt_items) {
+            export_format_width = std::max(export_format_width,
+                ImGui::CalcTextSize(item).x + ImGui::GetFrameHeight() +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
+        ImGui::SetNextItemWidth(export_format_width);
         ImGui::Combo("##ExpFmt", &export_fmt_idx_, fmt_items, 3);
         ImGui::SameLine();
 
@@ -311,6 +340,17 @@ void TxdStudioView::render(
 
             const int cols = 2;
             const float cell_w = (grid_w - 34.0f) / static_cast<float>(cols);
+            const float text_wrap_width = cell_w - 18.0f;
+            const float card_base_height = 164.0f;
+            std::vector<float> row_heights((visible.size() + 1U) / 2U, card_base_height);
+            for (std::size_t k = 0; k < visible.size(); ++k) {
+                const auto& item = dict_->textures[visible[k]];
+                const char* item_name = item.name.empty() ? app::tr_c("common.unnamed") : item.name.c_str();
+                const ImVec2 name_size = ImGui::CalcTextSize(item_name, nullptr, false, text_wrap_width);
+                const float required_height = 82.0f + ImGui::GetStyle().ItemSpacing.y +
+                    name_size.y + ImGui::GetTextLineHeightWithSpacing() + 24.0f;
+                row_heights[k / 2U] = std::max(row_heights[k / 2U], required_height);
+            }
             for (std::size_t k = 0; k < visible.size(); ++k) {
                 const std::size_t idx = visible[k];
                 const auto& tex = dict_->textures[idx];
@@ -322,7 +362,9 @@ void TxdStudioView::render(
 
                 ImGui::PushID(static_cast<int>(idx));
                 ImGui::PushStyleColor(ImGuiCol_ChildBg, sel ? ImVec4(0.18f, 0.27f, 0.42f, 1.0f) : pal.bg_surface);
-                ImGui::BeginChild("##ThumbCard", ImVec2(cell_w, 138.0f), true, ImGuiWindowFlags_NoScrollbar);
+                // Each row grows to fit its longest wrapped texture name.
+                ImGui::BeginChild("##ThumbCard", ImVec2(cell_w, row_heights[k / 2U]), true,
+                    ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
                 {
                     if (idx < thumb_textures_.size() && thumb_textures_[idx].valid()) {
                         ImGui::Image(
@@ -333,7 +375,7 @@ void TxdStudioView::render(
                         ImGui::SetCursorPos(ImVec2(12.0f, 38.0f));
                         ImGui::TextColored(pal.warning, "%s", app::tr_c("txd.unsupported"));
                     }
-                    ImGui::Text("%s", tex.name.empty() ? app::tr_c("common.unnamed") : tex.name.c_str());
+                    ImGui::TextWrapped("%s", tex.name.empty() ? app::tr_c("common.unnamed") : tex.name.c_str());
                     ImGui::TextDisabled("%ux%u  %s", tex.width, tex.height, tex.format_name.c_str());
                 }
                 ImGui::EndChild();

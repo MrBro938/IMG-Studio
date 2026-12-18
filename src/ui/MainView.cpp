@@ -11,13 +11,14 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <cstdio>
 #include <string>
 
 namespace imgstudio::ui {
 
 namespace {
-
 std::string format_bytes_short(std::uint64_t bytes) {
     char buf[64];
     if (bytes < 1024ULL) {
@@ -232,7 +233,8 @@ void render_empty_state(app::ArchiveController& controller, void* native_hwnd, c
         ImGui::GetCursorPosY() + std::max(40.0f, (avail.y - 260.0f) * 0.38f)));
 
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_surface);
-    ImGui::BeginChild("##EmptyStateCard", ImVec2(card_w, 250.0f), true);
+    const float card_h = 250.0f;
+    ImGui::BeginChild("##EmptyStateCard", ImVec2(card_w, card_h), true);
 
     if (fonts.semibold) ImGui::PushFont(fonts.semibold);
     ImGui::Text("%s  %s", icons::kDatabase, app::tr_c("empty.title"));
@@ -258,7 +260,9 @@ void render_empty_state(app::ArchiveController& controller, void* native_hwnd, c
     }
 
     ImGui::Spacing();
-    ImGui::TextDisabled("%s", app::tr_c("empty.shortcuts"));
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", app::tr_c("empty.shortcuts"));
+    ImGui::PopStyleColor();
     ImGui::EndChild();
     ImGui::PopStyleColor();
 }
@@ -306,6 +310,7 @@ void render_main_view(
         ImGuiWindowFlags_NoCollapse |
         ImGuiWindowFlags_NoBringToFrontOnFocus |
         ImGuiWindowFlags_NoNavFocus |
+        ImGuiWindowFlags_NoScrollWithMouse |
         ImGuiWindowFlags_MenuBar;
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
@@ -449,8 +454,12 @@ void render_main_view(
     }
 
     // 1b. Unified Workspace Navigation Bar
+    // Use regular buttons instead of ImGui TabBar: this makes programmatic
+    // navigation from Archive Explorer deterministic and avoids TabBar's
+    // internal selected-tab state fighting active_workspace.
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_header);
-    ImGui::BeginChild("##WorkspaceSwitcher", ImVec2(0.0f, 38.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##WorkspaceSwitcher", ImVec2(0.0f, 38.0f), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         struct WsItem {
             const char* key;
@@ -464,20 +473,30 @@ void render_main_view(
             {"workspace.img_compare", "###Ws3", WorkspaceTab::ImgCompare},
             {"workspace.batch", "###Ws4", WorkspaceTab::BatchProcessing},
         };
-        for (int wi = 0; wi < 5; ++wi) {
-            if (wi > 0) ImGui::SameLine();
-            const bool active = (state.active_workspace == ws_items[wi].tab);
+        // Center the navigation buttons vertically inside the fixed-height bar.
+        ImGui::SetCursorPosY(std::max(0.0f,
+            (ImGui::GetWindowHeight() - ImGui::GetFrameHeight()) * 0.5f));
+
+        float tab_width = 0.0f;
+        for (const auto& item : ws_items) {
+            const std::string label = app::tr(item.key);
+            tab_width = std::max(tab_width,
+                ImGui::CalcTextSize(label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
+        for (int i = 0; i < 5; ++i) {
+            if (i > 0) ImGui::SameLine();
+            const auto& item = ws_items[i];
+            const bool active = state.active_workspace == item.tab;
             if (active) {
                 ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
                 ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
             }
-            const std::string btn_lbl = app::tr(ws_items[wi].key) + ws_items[wi].id;
-            if (ImGui::Button(btn_lbl.c_str(), ImVec2(158.0f, 0.0f))) {
-                state.active_workspace = ws_items[wi].tab;
+            const std::string label = app::tr(item.key) + item.id;
+            if (ImGui::Button(label.c_str(), ImVec2(tab_width, 0.0f))) {
+                state.active_workspace = item.tab;
             }
-            if (active) {
-                ImGui::PopStyleColor(2);
-            }
+            if (active) ImGui::PopStyleColor(3);
         }
     }
     ImGui::EndChild();
@@ -510,8 +529,11 @@ void render_main_view(
 
     // 2. Main Toolbar
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##Toolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##Toolbar", ImVec2(0.0f, 44.0f), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
+        ImGui::SetCursorPosY(std::max(0.0f,
+            (ImGui::GetWindowHeight() - ImGui::GetFrameHeight()) * 0.5f));
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("toolbar.open") + "###TbOpen").c_str()) && !busy) {
             open_archive_prompt(controller, native_hwnd);
         }
@@ -616,7 +638,7 @@ void render_main_view(
     ImGui::PopStyleColor();
 
     // 3. Archive Tabs
-    if (!controller.tabs().empty() && ImGui::BeginTabBar("##ArchiveTabs", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_FittingPolicyScroll)) {
+    if (!controller.tabs().empty() && ImGui::BeginTabBar("##ArchiveTabs", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_FittingPolicyResizeDown)) {
         for (std::size_t i = 0; i < controller.tabs().size(); ++i) {
             const auto& tab_doc = controller.tabs()[i];
             std::string tab_label = platform::to_utf8(tab_doc->path().filename());
@@ -663,10 +685,19 @@ void render_main_view(
         ImGui::SameLine();
     }
 
-    const float inspector_w = controller.settings().show_inspector
-        ? (controller.settings().inspector_width + 8.0f)
+    const float inspector_min_width = 320.0f;
+    const float splitter_width = 6.0f;
+    const float workspace_available_width = ImGui::GetContentRegionAvail().x;
+    const float inspector_max_width = std::max(inspector_min_width,
+        workspace_available_width - 280.0f - splitter_width - 8.0f);
+    const float inspector_width = controller.settings().show_inspector
+        ? std::clamp(controller.settings().inspector_width, inspector_min_width,
+            std::min(760.0f, inspector_max_width))
         : 0.0f;
-    const float center_w = std::max(280.0f, ImGui::GetContentRegionAvail().x - inspector_w);
+    const float inspector_reserved = controller.settings().show_inspector
+        ? (inspector_width + splitter_width + 8.0f)
+        : 0.0f;
+    const float center_w = std::max(280.0f, workspace_available_width - inspector_reserved);
 
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
     ImGui::BeginChild("##CenterExplorer", ImVec2(center_w, workspace_h), true);
@@ -679,9 +710,31 @@ void render_main_view(
     ImGui::PopStyleColor();
 
     if (controller.settings().show_inspector) {
-        ImGui::SameLine();
+        ImGui::SameLine(0.0f, 0.0f);
+        ImGui::PushStyleColor(ImGuiCol_Button, pal.bg_panel);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
+        ImGui::InvisibleButton("##InspectorSplitter", ImVec2(splitter_width, workspace_h));
+        const bool splitter_active = ImGui::IsItemActive();
+        if (ImGui::IsItemHovered() || splitter_active) {
+            ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+        }
+        static bool inspector_resize_changed = false;
+        if (splitter_active && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+            controller.settings().inspector_width = std::clamp(
+                controller.settings().inspector_width - ImGui::GetIO().MouseDelta.x,
+                inspector_min_width, std::min(760.0f, inspector_max_width));
+            inspector_resize_changed = true;
+        }
+        if (inspector_resize_changed && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+            controller.save_settings();
+            inspector_resize_changed = false;
+        }
+        ImGui::PopStyleColor(3);
+
+        ImGui::SameLine(0.0f, 0.0f);
         ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-        ImGui::BeginChild("##RightInspector", ImVec2(0.0f, workspace_h), true);
+        ImGui::BeginChild("##RightInspector", ImVec2(inspector_width, workspace_h), true);
         render_inspector_panel(controller, state, native_hwnd, fonts);
         ImGui::EndChild();
         ImGui::PopStyleColor();

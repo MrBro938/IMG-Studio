@@ -9,10 +9,11 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <cstdio>
 
 namespace imgstudio::ui {
-
 void DffStudioView::shutdown() {
     renderer_.shutdown();
     session_.reset();
@@ -51,11 +52,13 @@ void DffStudioView::render_smoke_frame(int width, int height) {
 void DffStudioView::handle_loader_completions(UiState& ui_state) {
     for (auto& comp : loader_.poll_completions()) {
         if (!comp.ok) {
+
             last_load_error_ = comp.message;
             ui_state.push_toast(comp.message, comp.detail, true);
             continue;
         }
         if (comp.kind == app::AssetLoadCompletion::Kind::DffLoaded && comp.dff_session.has_value()) {
+
             session_ = std::move(*comp.dff_session);
             last_load_error_.clear();
             renderer_.upload_session(*session_);
@@ -77,8 +80,12 @@ void DffStudioView::render(
     void* native_hwnd,
     const FontBundle& fonts) {
     if (ui_state.pending_preview_dff_entry_id.has_value()) {
+        const auto entry_id = *ui_state.pending_preview_dff_entry_id;
         if (const auto* doc = controller.active_document()) {
-            loader_.start_load_dff_from_document(*doc, *ui_state.pending_preview_dff_entry_id);
+            loader_.start_load_dff_from_document(*doc, entry_id);
+
+        } else {
+
         }
         ui_state.pending_preview_dff_entry_id.reset();
     }
@@ -88,9 +95,17 @@ void DffStudioView::render(
     const auto& pal = theme_palette();
     const bool busy = loader_.is_busy();
 
-    // Top control strip
+    // Top control strip. Derive its height from ImGui's actual row metrics
+    // so both rows remain fully visible with the current font and style.
+    const ImGuiStyle& toolbar_style = ImGui::GetStyle();
+    const float toolbar_row_height = ImGui::GetFrameHeightWithSpacing();
+    const float toolbar_height =
+        toolbar_style.WindowPadding.y * 2.0f +
+        toolbar_row_height * 2.0f +
+        toolbar_style.FrameBorderSize * 2.0f;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, toolbar_height), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("dff.open_btn") + "###DffOpen").c_str()) && !busy) {
             if (auto p = platform::open_file_dialog(
@@ -112,10 +127,7 @@ void DffStudioView::render(
         }
         if (!session_.has_value() || busy) ImGui::EndDisabled();
 
-        ImGui::SameLine();
-        ImGui::TextDisabled("|");
-        ImGui::SameLine();
-
+        ImGui::SetCursorPosY(toolbar_style.WindowPadding.y + toolbar_row_height);
         int mode_idx = static_cast<int>(view_settings_.mode);
         const char* mode_items[] = {
             app::tr_c("dff.mode.textured"),
@@ -123,7 +135,13 @@ void DffStudioView::render(
             app::tr_c("dff.mode.wireframe"),
             app::tr_c("dff.mode.materials")
         };
-        ImGui::SetNextItemWidth(120.0f);
+        float render_mode_width = ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f;
+        for (const char* item : mode_items) {
+            render_mode_width = std::max(render_mode_width,
+                ImGui::CalcTextSize(item).x + ImGui::GetFrameHeight() +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
+        }
+        ImGui::SetNextItemWidth(render_mode_width);
         if (ImGui::Combo("##RenderMode", &mode_idx, mode_items, 4)) {
             view_settings_.mode = static_cast<render::DffRenderMode>(mode_idx);
         }
@@ -227,13 +245,16 @@ void DffStudioView::render(
         if (fonts.semibold) ImGui::PopFont();
         ImGui::Separator();
 
-        ImGui::TextDisabled("%s", app::tr_c("dff.lighting"));
+        ImGui::TextWrapped("%s", app::tr_c("dff.lighting"));
+        ImGui::TextWrapped("%s", app::tr_c("dff.azimuth"));
         ImGui::SetNextItemWidth(-1.0f);
-        ImGui::SliderFloat((app::tr("dff.azimuth") + "###DffAzimuth").c_str(), &view_settings_.light_azimuth_deg, -180.0f, 180.0f, "%.0f deg");
+        ImGui::SliderFloat("##DffAzimuth", &view_settings_.light_azimuth_deg, -180.0f, 180.0f, "%.0f deg");
+        ImGui::TextWrapped("%s", app::tr_c("dff.elevation"));
         ImGui::SetNextItemWidth(-1.0f);
-        ImGui::SliderFloat((app::tr("dff.elevation") + "###DffElevation").c_str(), &view_settings_.light_elevation_deg, -89.0f, 89.0f, "%.0f deg");
+        ImGui::SliderFloat("##DffElevation", &view_settings_.light_elevation_deg, -89.0f, 89.0f, "%.0f deg");
+        ImGui::TextWrapped("%s", app::tr_c("dff.ambient"));
         ImGui::SetNextItemWidth(-1.0f);
-        ImGui::SliderFloat((app::tr("dff.ambient") + "###DffAmbient").c_str(), &view_settings_.ambient_strength, 0.05f, 0.90f, "%.2f");
+        ImGui::SliderFloat("##DffAmbient", &view_settings_.ambient_strength, 0.05f, 0.90f, "%.2f");
         ImGui::Separator();
 
         if (!session_.has_value()) {
@@ -311,10 +332,10 @@ void DffStudioView::render(
                 if (fonts.semibold) ImGui::PopFont();
                 ImGui::Separator();
                 for (const auto& w : m.warnings) {
-                    ImGui::TextColored(w.is_error ? pal.danger : pal.warning, "• %s", w.message.c_str());
+                    ImGui::TextWrapped("• %s", w.message.c_str());
                 }
                 for (const auto& n : session_->resolution_notes) {
-                    ImGui::TextColored(pal.info_cyan, "• %s", n.c_str());
+                    ImGui::TextWrapped("• %s", n.c_str());
                 }
             }
         }
