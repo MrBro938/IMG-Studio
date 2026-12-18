@@ -104,12 +104,21 @@ void render_inspector_panel(
         "inspector.tab.validation",
         "inspector.tab.backups"
     };
+    std::string inspector_tab_labels[4];
+    float inspector_tab_button_width = 0.0f;
+    for (int i = 0; i < 4; ++i) {
+        inspector_tab_labels[i] = app::tr(inspector_tab_keys[i]);
+        inspector_tab_button_width = std::max(
+            inspector_tab_button_width,
+            ImGui::CalcTextSize(inspector_tab_labels[i].c_str()).x +
+                ImGui::GetStyle().FramePadding.x * 2.0f);
+    }
+
     for (int i = 0; i < 4; ++i) {
         if ((i % 2) != 0) {
             ImGui::SameLine();
         }
 
-        const std::string label = app::tr(inspector_tab_keys[i]);
         const bool is_active = (active_inspector_tab == i);
         if (is_active) {
             ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
@@ -117,7 +126,8 @@ void render_inspector_panel(
             ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
         }
         ImGui::PushID(i);
-        if (ImGui::Button(label.c_str())) {
+        if (ImGui::Button(inspector_tab_labels[i].c_str(),
+                ImVec2(inspector_tab_button_width, 0.0f))) {
             active_inspector_tab = i;
         }
         ImGui::PopID();
