@@ -479,6 +479,10 @@ void render_main_view(
             {"workspace.img_compare", "###Ws3", WorkspaceTab::ImgCompare},
             {"workspace.batch", "###Ws4", WorkspaceTab::BatchProcessing},
         };
+        // Center the navigation buttons vertically inside the fixed-height bar.
+        ImGui::SetCursorPosY(std::max(0.0f,
+            (ImGui::GetWindowHeight() - ImGui::GetFrameHeight()) * 0.5f));
+
         float tab_width = 0.0f;
         for (const auto& item : ws_items) {
             const std::string label = app::tr(item.key);
