@@ -23,6 +23,9 @@ enum class WorkspaceTab : std::uint8_t {
 
 struct UiState {
     WorkspaceTab active_workspace = WorkspaceTab::ArchiveExplorer;
+    // Last workspace selected by the tab bar. A mismatch means navigation
+    // was requested externally (for example, opening a DFF/TXD from Explorer).
+    WorkspaceTab last_workspace_tab_selection = WorkspaceTab::ArchiveExplorer;
     std::optional<std::uint64_t> pending_preview_dff_entry_id;
     std::optional<std::uint64_t> pending_preview_txd_entry_id;
     std::optional<std::filesystem::path> pending_compare_archive_a;
