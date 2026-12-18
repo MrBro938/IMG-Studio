@@ -90,7 +90,7 @@ void DffStudioView::render(
 
     // Top control strip
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_HorizontalScrollbar);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("dff.open_btn") + "###DffOpen").c_str()) && !busy) {
             if (auto p = platform::open_file_dialog(
@@ -227,13 +227,16 @@ void DffStudioView::render(
         if (fonts.semibold) ImGui::PopFont();
         ImGui::Separator();
 
-        ImGui::TextDisabled("%s", app::tr_c("dff.lighting"));
+        ImGui::TextWrapped("%s", app::tr_c("dff.lighting"));
+        ImGui::TextWrapped("%s", app::tr_c("dff.azimuth"));
         ImGui::SetNextItemWidth(-1.0f);
-        ImGui::SliderFloat((app::tr("dff.azimuth") + "###DffAzimuth").c_str(), &view_settings_.light_azimuth_deg, -180.0f, 180.0f, "%.0f deg");
+        ImGui::SliderFloat("##DffAzimuth", &view_settings_.light_azimuth_deg, -180.0f, 180.0f, "%.0f deg");
+        ImGui::TextWrapped("%s", app::tr_c("dff.elevation"));
         ImGui::SetNextItemWidth(-1.0f);
-        ImGui::SliderFloat((app::tr("dff.elevation") + "###DffElevation").c_str(), &view_settings_.light_elevation_deg, -89.0f, 89.0f, "%.0f deg");
+        ImGui::SliderFloat("##DffElevation", &view_settings_.light_elevation_deg, -89.0f, 89.0f, "%.0f deg");
+        ImGui::TextWrapped("%s", app::tr_c("dff.ambient"));
         ImGui::SetNextItemWidth(-1.0f);
-        ImGui::SliderFloat((app::tr("dff.ambient") + "###DffAmbient").c_str(), &view_settings_.ambient_strength, 0.05f, 0.90f, "%.2f");
+        ImGui::SliderFloat("##DffAmbient", &view_settings_.ambient_strength, 0.05f, 0.90f, "%.2f");
         ImGui::Separator();
 
         if (!session_.has_value()) {
@@ -311,10 +314,10 @@ void DffStudioView::render(
                 if (fonts.semibold) ImGui::PopFont();
                 ImGui::Separator();
                 for (const auto& w : m.warnings) {
-                    ImGui::TextColored(w.is_error ? pal.danger : pal.warning, "• %s", w.message.c_str());
+                    ImGui::TextWrapped("• %s", w.message.c_str());
                 }
                 for (const auto& n : session_->resolution_notes) {
-                    ImGui::TextColored(pal.info_cyan, "• %s", n.c_str());
+                    ImGui::TextWrapped("• %s", n.c_str());
                 }
             }
         }
