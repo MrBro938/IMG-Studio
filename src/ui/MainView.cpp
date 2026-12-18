@@ -464,7 +464,8 @@ void render_main_view(
     // navigation from Archive Explorer deterministic and avoids TabBar's
     // internal selected-tab state fighting active_workspace.
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_header);
-    ImGui::BeginChild("##WorkspaceSwitcher", ImVec2(0.0f, 38.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##WorkspaceSwitcher", ImVec2(0.0f, 38.0f), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         struct WsItem {
             const char* key;
@@ -478,9 +479,6 @@ void render_main_view(
             {"workspace.img_compare", "###Ws3", WorkspaceTab::ImgCompare},
             {"workspace.batch", "###Ws4", WorkspaceTab::BatchProcessing},
         };
-        const float spacing = ImGui::GetStyle().ItemSpacing.x;
-        const float tab_width = std::max(1.0f,
-            (ImGui::GetContentRegionAvail().x - spacing * 4.0f) / 5.0f);
         for (int i = 0; i < 5; ++i) {
             if (i > 0) ImGui::SameLine();
             const auto& item = ws_items[i];
@@ -491,7 +489,7 @@ void render_main_view(
                 ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
             }
             const std::string label = app::tr(item.key) + item.id;
-            if (ImGui::Button(label.c_str(), ImVec2(tab_width, 0.0f))) {
+            if (ImGui::Button(label.c_str())) {
                 state.active_workspace = item.tab;
             }
             if (active) ImGui::PopStyleColor(3);
@@ -645,7 +643,7 @@ void render_main_view(
     ImGui::PopStyleColor();
 
     // 3. Archive Tabs
-    if (!controller.tabs().empty() && ImGui::BeginTabBar("##ArchiveTabs", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_FittingPolicyScroll)) {
+    if (!controller.tabs().empty() && ImGui::BeginTabBar("##ArchiveTabs", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_FittingPolicyResizeDown)) {
         for (std::size_t i = 0; i < controller.tabs().size(); ++i) {
             const auto& tab_doc = controller.tabs()[i];
             std::string tab_label = platform::to_utf8(tab_doc->path().filename());
