@@ -112,8 +112,11 @@ void DffStudioView::render(
 
     // Top control strip
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, 72.0f), true,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
+        ImGui::SetCursorPosY(std::max(0.0f,
+            (ImGui::GetFrameHeight() - ImGui::GetFrameHeight()) * 0.5f));
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("dff.open_btn") + "###DffOpen").c_str()) && !busy) {
             if (auto p = platform::open_file_dialog(
                     native_hwnd,
@@ -134,10 +137,7 @@ void DffStudioView::render(
         }
         if (!session_.has_value() || busy) ImGui::EndDisabled();
 
-        ImGui::SameLine();
-        ImGui::TextDisabled("|");
-        ImGui::SameLine();
-
+        ImGui::NewLine();
         int mode_idx = static_cast<int>(view_settings_.mode);
         const char* mode_items[] = {
             app::tr_c("dff.mode.textured"),
