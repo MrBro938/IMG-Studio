@@ -451,7 +451,7 @@ void render_main_view(
     // 1b. Unified Workspace Navigation Bar
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_header);
     ImGui::BeginChild("##WorkspaceSwitcher", ImVec2(0.0f, 38.0f), true, ImGuiWindowFlags_NoScrollbar);
-    {
+    if (ImGui::BeginTabBar("##WorkspaceTabs", ImGuiTabBarFlags_FittingPolicyScroll)) {
         struct WsItem {
             const char* key;
             const char* id;
@@ -464,21 +464,13 @@ void render_main_view(
             {"workspace.img_compare", "###Ws3", WorkspaceTab::ImgCompare},
             {"workspace.batch", "###Ws4", WorkspaceTab::BatchProcessing},
         };
-        for (int wi = 0; wi < 5; ++wi) {
-            if (wi > 0) ImGui::SameLine();
-            const bool active = (state.active_workspace == ws_items[wi].tab);
-            if (active) {
-                ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
-                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
-            }
-            const std::string btn_lbl = app::tr(ws_items[wi].key) + ws_items[wi].id;
-            if (ImGui::Button(btn_lbl.c_str(), ImVec2(158.0f, 0.0f))) {
-                state.active_workspace = ws_items[wi].tab;
-            }
-            if (active) {
-                ImGui::PopStyleColor(2);
+        for (const auto& item : ws_items) {
+            if (ImGui::BeginTabItem((app::tr(item.key) + item.id).c_str())) {
+                state.active_workspace = item.tab;
+                ImGui::EndTabItem();
             }
         }
+        ImGui::EndTabBar();
     }
     ImGui::EndChild();
     ImGui::PopStyleColor();
@@ -510,7 +502,7 @@ void render_main_view(
 
     // 2. Main Toolbar
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##Toolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_NoScrollbar);
+    ImGui::BeginChild("##Toolbar", ImVec2(0.0f, 44.0f), true, ImGuiWindowFlags_HorizontalScrollbar);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("toolbar.open") + "###TbOpen").c_str()) && !busy) {
             open_archive_prompt(controller, native_hwnd);
