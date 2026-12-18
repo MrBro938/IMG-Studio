@@ -105,20 +105,23 @@ void render_inspector_panel(
         "inspector.tab.validation",
         "inspector.tab.backups"
     };
-    const float tab_avail_width = ImGui::GetContentRegionAvail().x;
-    float tab_x = ImGui::GetCursorPosX();
-    const float tab_start_x = tab_x;
     for (int i = 0; i < 4; ++i) {
         const std::string label = app::tr(inspector_tab_keys[i]);
         const float tab_width = ImGui::CalcTextSize(label.c_str()).x +
             ImGui::GetStyle().FramePadding.x * 2.0f;
-        if (i > 0 && tab_x + tab_width > tab_start_x + tab_avail_width) {
-            ImGui::NewLine();
-            tab_x = tab_start_x;
-        } else if (i > 0) {
-            ImGui::SameLine();
+        if (i > 0) {
+            const float next_right = ImGui::GetCursorPosX() +
+                ImGui::GetStyle().ItemSpacing.x + tab_width;
+            if (next_right > ImGui::GetWindowContentRegionMax().x) {
+                ImGui::NewLine();
+            } else {
+                ImGui::SameLine();
+            }
         }
-        if (i == active_inspector_tab) {
+
+        // Capture the active state before the click changes active_inspector_tab.
+        const bool is_active = (i == active_inspector_tab);
+        if (is_active) {
             ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
             ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
             ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
@@ -128,8 +131,7 @@ void render_inspector_panel(
             active_inspector_tab = i;
         }
         ImGui::PopID();
-        if (i == active_inspector_tab) ImGui::PopStyleColor(3);
-        tab_x = ImGui::GetCursorPosX() + ImGui::GetStyle().ItemSpacing.x;
+        if (is_active) ImGui::PopStyleColor(3);
     }
     ImGui::Separator();
 
