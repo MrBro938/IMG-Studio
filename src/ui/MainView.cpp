@@ -465,7 +465,9 @@ void render_main_view(
             {"workspace.batch", "###Ws4", WorkspaceTab::BatchProcessing},
         };
         for (const auto& item : ws_items) {
-            if (ImGui::BeginTabItem((app::tr(item.key) + item.id).c_str())) {
+            const ImGuiTabItemFlags tab_flags =
+                (state.active_workspace == item.tab) ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
+            if (ImGui::BeginTabItem((app::tr(item.key) + item.id).c_str(), nullptr, tab_flags)) {
                 state.active_workspace = item.tab;
                 ImGui::EndTabItem();
             }
