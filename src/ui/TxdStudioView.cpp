@@ -216,7 +216,7 @@ void TxdStudioView::render(
 
     // Top TXD toolbar
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##TxdToolbar", ImVec2(0.0f, 72.0f), true,
+    ImGui::BeginChild("##TxdToolbar", ImVec2(0.0f, 92.0f), true,
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("txd.open_btn") + "###TxdOpen").c_str()) && !busy) {
