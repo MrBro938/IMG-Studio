@@ -550,6 +550,8 @@ void render_main_view(
     ImGui::BeginChild("##Toolbar", ImVec2(0.0f, 44.0f), true,
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
+        ImGui::SetCursorPosY(std::max(0.0f,
+            (ImGui::GetWindowHeight() - ImGui::GetFrameHeight()) * 0.5f));
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("toolbar.open") + "###TbOpen").c_str()) && !busy) {
             open_archive_prompt(controller, native_hwnd);
         }
