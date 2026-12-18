@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(IMGStudio
-    VERSION 2.1.0
+    VERSION 2.1.1
     DESCRIPTION "Modern GTA San Andreas IMG VER2, DFF and TXD Studio"
     LANGUAGES CXX C
 )
