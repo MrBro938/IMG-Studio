@@ -374,6 +374,7 @@ void render_inspector_panel(
         }
         ImGui::EndTabItem();
     }
+    ImGui::EndTabBar();
 
 }
 
