@@ -107,7 +107,7 @@ void render_inspector_panel(
     };
     if (ImGui::BeginTable("##InspectorNavigation", 2,
             ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoSavedSettings)) {
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < 3; ++i) {
             ImGui::TableNextColumn();
             const std::string label = app::tr(inspector_tab_keys[i]);
             const bool is_active = (i == active_inspector_tab);
@@ -126,6 +126,22 @@ void render_inspector_panel(
             }
         }
         ImGui::EndTable();
+    }
+
+    // The full "Резервные копии" label needs the whole panel width on narrow layouts.
+    const int backups_tab = 3;
+    const std::string backups_label = app::tr(inspector_tab_keys[backups_tab]);
+    const bool backups_active = (active_inspector_tab == backups_tab);
+    if (backups_active) {
+        ImGui::PushStyleColor(ImGuiCol_Button, pal.accent);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, pal.accent_hover);
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, pal.accent);
+    }
+    if (ImGui::Button(backups_label.c_str(), ImVec2(ImGui::GetContentRegionAvail().x, 0.0f))) {
+        active_inspector_tab = backups_tab;
+    }
+    if (backups_active) {
+        ImGui::PopStyleColor(3);
     }
     ImGui::Separator();
 
