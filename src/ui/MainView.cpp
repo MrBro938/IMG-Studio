@@ -686,7 +686,7 @@ void render_main_view(
     }
 
     const float inspector_w = controller.settings().show_inspector
-        ? (controller.settings().inspector_width + 8.0f)
+        ? (std::max(controller.settings().inspector_width, 480.0f) + 8.0f)
         : 0.0f;
     const float center_w = std::max(280.0f, ImGui::GetContentRegionAvail().x - inspector_w);
 
