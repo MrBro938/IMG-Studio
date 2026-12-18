@@ -49,7 +49,8 @@ void BatchView::render(
 
     // Configuration strip
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##BatchConfig", ImVec2(0.0f, 155.0f), true);
+    ImGui::BeginChild("##BatchConfig", ImVec2(0.0f, 155.0f), true,
+        ImGuiWindowFlags_NoScrollWithMouse);
     {
         if (ImGui::Button((std::string(icons::kPlus) + " " + app::tr("batch.add_archives") + "###BatchAdd").c_str()) && !running) {
             auto files = platform::open_files_dialog(
