@@ -195,9 +195,6 @@ void render_inspector_panel(
                 }
             }
         }
-
-    }
-
         ImGui::EndTabItem();
     }
 
@@ -249,9 +246,6 @@ void render_inspector_panel(
                 ImGui::EndChild();
             }
         }
-
-    }
-
         ImGui::EndTabItem();
     }
 
@@ -323,9 +317,6 @@ void render_inspector_panel(
             }
             ImGui::EndChild();
         }
-
-    }
-
         ImGui::EndTabItem();
     }
 
