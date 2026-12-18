@@ -53,7 +53,8 @@ void ImgCompareView::render(
 
     // Top selection panel
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##CompareTop", ImVec2(0.0f, 118.0f), true);
+    ImGui::BeginChild("##CompareTop", ImVec2(0.0f, 118.0f), true,
+        ImGuiWindowFlags_NoScrollWithMouse);
     {
         std::string a_str = platform::to_utf8(archive_a_);
         std::string b_str = platform::to_utf8(archive_b_);
