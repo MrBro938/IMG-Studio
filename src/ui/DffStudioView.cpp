@@ -115,8 +115,6 @@ void DffStudioView::render(
     ImGui::BeginChild("##DffToolbar", ImVec2(0.0f, 72.0f), true,
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
-        ImGui::SetCursorPosY(std::max(0.0f,
-            (ImGui::GetFrameHeight() - ImGui::GetFrameHeight()) * 0.5f));
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("dff.open_btn") + "###DffOpen").c_str()) && !busy) {
             if (auto p = platform::open_file_dialog(
                     native_hwnd,
