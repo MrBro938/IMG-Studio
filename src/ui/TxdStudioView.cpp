@@ -199,9 +199,13 @@ void TxdStudioView::render(
     const auto& pal = theme_palette();
     const bool busy = loader_.is_busy();
 
-    // Top TXD toolbar
+    // Size the two-row TXD toolbar from the active ImGui font and style.
+    const ImGuiStyle& toolbar_style = ImGui::GetStyle();
+    const float toolbar_row_height = ImGui::GetFrameHeightWithSpacing();
+    const float toolbar_height = toolbar_style.WindowPadding.y * 2.0f +
+        toolbar_row_height * 2.0f + toolbar_style.FrameBorderSize * 2.0f;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, pal.bg_panel);
-    ImGui::BeginChild("##TxdToolbar", ImVec2(0.0f, 92.0f), true,
+    ImGui::BeginChild("##TxdToolbar", ImVec2(0.0f, toolbar_height), true,
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     {
         if (ImGui::Button((std::string(icons::kFolderOpen) + " " + app::tr("txd.open_btn") + "###TxdOpen").c_str()) && !busy) {
@@ -242,7 +246,7 @@ void TxdStudioView::render(
             sort_mode_ = static_cast<SortMode>(sort_idx);
         }
 
-        ImGui::NewLine();
+        ImGui::SetCursorPosY(toolbar_style.WindowPadding.y + toolbar_row_height);
         const char* fmt_items[] = {"PNG", "TGA", "BMP"};
         ImGui::SetNextItemWidth(75.0f);
         ImGui::Combo("##ExpFmt", &export_fmt_idx_, fmt_items, 3);
